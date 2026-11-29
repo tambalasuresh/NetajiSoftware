@@ -1,0 +1,84 @@
+{% extends 'base_public.html' %}
+{% block title %}Student Online Exam Portal — EduPulse SaaS{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-3 sm:px-4 py-5 sm:py-10">
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 overflow-hidden grid lg:grid-cols-12">
+        <div class="lg:col-span-5 bg-gradient-to-br from-[#0b1120] via-indigo-950 to-violet-950 text-white p-5 sm:p-7 flex flex-col justify-between gap-5 sm:gap-6">
+            <div>
+                <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-indigo-200">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                    Coaching CBT Exam Portal
+                </span>
+                <h1 class="text-2xl font-extrabold mt-3 leading-snug">Write Your Online Exam</h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                    Enter your Institute Code, Student ID, and registered phone number to access your scheduled online tests.
+                </p>
+
+                <div class="mt-5 space-y-2.5 text-xs">
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-6 w-6 rounded-lg bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">1</span>
+                        <span>Verify with your Student ID &amp; Phone</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-6 w-6 rounded-lg bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">2</span>
+                        <span>Attempt timed MCQ &amp; descriptive papers</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-6 w-6 rounded-lg bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">3</span>
+                        <span>Get instant score &amp; automatic report card sync</span>
+                    </div>
+                </div>
+            </div>
+            <div class="text-xs text-slate-300 border-t border-white/15 pt-3">
+                Are you an institute owner? <a href="{% url 'login' %}" class="text-white font-bold underline">Admin Login &rarr;</a>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-between gap-5">
+            <div>
+                <h2 class="text-xl font-bold text-slate-900">Student Verification</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Your institute shares your Institute Code &amp; Student ID with you.</p>
+
+                <form method="post" class="mt-5 space-y-3.5 saas-form">
+                    {% csrf_token %}
+                    <div>
+                        <label>Institute Code *</label>
+                        <input type="text" name="institute_code" id="oe_inst_code" value="{{ prefill_code|default:'' }}" required placeholder="e.g. INS101" class="uppercase" />
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label>Student ID *</label>
+                            <input type="text" name="student_id" id="oe_stu_id" required placeholder="e.g. INS101-2026-001" />
+                        </div>
+                        <div>
+                            <label>Registered Phone *</label>
+                            <input type="text" name="phone" id="oe_phone" required placeholder="9811100001" />
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full btn-primary !py-3">Enter Exam Hall &rarr;</button>
+                </form>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Demo Student (Alpha Career Academy)</div>
+                <button type="button" onclick="fillStudentDemo('INS101', 'INS101-2026-001', '9811100001')" class="w-full text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/40 transition flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900">Aarav Kulkarni (JEE-27)</div>
+                        <div class="text-[11px] text-slate-500 break-words">Institute: <code>INS101</code> &middot; ID: <code>INS101-2026-001</code> &middot; Phone: <code>9811100001</code></div>
+                    </div>
+                    <span class="text-xs font-semibold text-indigo-600 flex-shrink-0">Fill &rarr;</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillStudentDemo(inst, sid, phone) {
+    document.getElementById('oe_inst_code').value = inst;
+    document.getElementById('oe_stu_id').value = sid;
+    document.getElementById('oe_phone').value = phone;
+    if (window.showToast) window.showToast('Demo student credentials filled. Click Enter Exam Hall.', 'info', 'Ready');
+}
+</script>
+{% endblock %}

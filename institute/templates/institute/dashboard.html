@@ -1,0 +1,257 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard • Netaji Institute ERP{% endblock %}
+{% block page_title %}Institute Dashboard{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">{{ selected_month_label }} &bull; Today: {{ today|date:"D, d M Y" }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  <form method="get" class="flex items-center gap-2">
+    <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+           class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none">
+  </form>
+  <a href="{% url 'student_attendance' %}" class="hidden sm:inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    Attendance
+  </a>
+  <a href="{% url 'expense_create' %}" class="hidden sm:inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    + Expense
+  </a>
+  <a href="{% url 'student_create' %}" class="inline-flex items-center rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700">
+    + New Admission
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- Top KPI Cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active Students</p>
+          <p class="mt-2 text-3xl font-extrabold tabular-nums text-slate-900">{{ active_students_count }}</p>
+          <p class="mt-1 text-xs text-slate-500">
+            <span class="font-semibold text-emerald-600">+{{ new_this_month }}</span> new &bull; {{ pending_admissions_count }} pending
+          </p>
+        </div>
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Today's Attendance</p>
+          <p class="mt-2 text-3xl font-extrabold tabular-nums text-slate-900">{{ stu_att_pct }}%</p>
+          <p class="mt-1 text-xs text-slate-500">
+            Students: <span class="font-semibold text-emerald-600">{{ stu_present_today }}/{{ active_students_count }}</span>
+            &bull; Staff: <span class="font-semibold text-indigo-600">{{ staff_present_today }}/{{ active_staff_count }}</span>
+          </p>
+        </div>
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Fee Collected ({{ selected_month_label }})</p>
+          <p class="mt-2 text-3xl font-extrabold tabular-nums text-slate-900">₹{{ total_collected|floatformat:0|intcomma }}</p>
+          <p class="mt-1 text-xs text-slate-500">
+            Outstanding: <span class="font-semibold tabular-nums text-rose-600">₹{{ total_due|floatformat:0|intcomma }}</span>
+          </p>
+        </div>
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Monthly Net Balance</p>
+          <p class="mt-2 text-3xl font-extrabold tabular-nums {% if monthly_net_profit >= 0 %}text-emerald-700{% else %}text-rose-600{% endif %}">
+            ₹{{ monthly_net_profit|floatformat:0|intcomma }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500">
+            Expenses: ₹{{ monthly_expenses|floatformat:0|intcomma }} &bull; Salaries: ₹{{ monthly_salaries_paid|floatformat:0|intcomma }}
+          </p>
+        </div>
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fee Progress + Batches Row -->
+  <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Monthly Fee Status &mdash; {{ selected_month_label }}</h2>
+          <p class="text-xs text-slate-500">Net payable ₹{{ net_billed|floatformat:0|intcomma }} across {{ paid_count|add:partial_count|add:pending_count }} fee entries</p>
+        </div>
+        <a href="{% url 'fee_list' %}?month={{ selected_month }}" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
+          Open Fee Ledger &rarr;
+        </a>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Collection Progress</span>
+          <span class="tabular-nums">{{ collection_pct }}%</span>
+        </div>
+        <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all" style="width: {{ collection_pct }}%"></div>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-3 gap-3">
+        <div class="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+          <p class="text-xs font-medium text-emerald-700">Paid</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums text-emerald-900">{{ paid_count }}</p>
+        </div>
+        <div class="rounded-xl border border-amber-100 bg-amber-50/70 p-3.5">
+          <p class="text-xs font-medium text-amber-700">Partial</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums text-amber-900">{{ partial_count }}</p>
+        </div>
+        <div class="rounded-xl border border-rose-100 bg-rose-50/70 p-3.5">
+          <p class="text-xs font-medium text-rose-700">Pending</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums text-rose-900">{{ pending_count }}</p>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Fees &amp; Quick Collection</h3>
+        {% if pending_fees %}
+          <div class="mt-3 overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead>
+                <tr class="text-left text-xs font-semibold uppercase text-slate-500">
+                  <th class="pb-2">Student</th>
+                  <th class="pb-2">Type</th>
+                  <th class="pb-2 text-right">Due</th>
+                  <th class="pb-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                {% for mf in pending_fees %}
+                  <tr>
+                    <td class="py-2.5">
+                      <a href="{% url 'student_detail' mf.student.pk %}" class="font-semibold text-slate-800 hover:text-indigo-600">{{ mf.student.full_name }}</a>
+                      <div class="text-xs text-slate-500">{{ mf.student.reg_no }} &bull; {{ mf.student.phone }}</div>
+                    </td>
+                    <td class="py-2.5 text-xs font-medium text-slate-600">{{ mf.get_fee_type_display }}</td>
+                    <td class="py-2.5 text-right font-bold tabular-nums text-rose-600">₹{{ mf.balance_due|floatformat:0|intcomma }}</td>
+                    <td class="py-2.5 text-right">
+                      <a href="{% url 'fee_pay' mf.pk %}" class="inline-flex items-center rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Collect</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="mt-3 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-4 text-center text-xs font-medium text-emerald-700">
+            All generated fee entries for {{ selected_month_label }} are fully paid!
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Active Courses</h2>
+        <a href="{% url 'course_list' %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Manage</a>
+      </div>
+      <div class="mt-4 space-y-3">
+        {% for course in courses %}
+          <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">{{ course.code }}</span>
+              <span class="text-xs font-bold tabular-nums text-slate-700">₹{{ course.default_monthly_fee|floatformat:0|intcomma }}/mo</span>
+            </div>
+            <p class="mt-1.5 text-sm font-semibold text-slate-900">{{ course.name }}</p>
+            <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+              <span>{{ course.schedule|default:"Flexible schedule" }}</span>
+              <span class="font-semibold text-slate-700">{{ course.active_count }} students</span>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-xs text-slate-500">No active courses yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Admissions & Receipts -->
+  <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Recent Student Admissions</h2>
+        <a href="{% url 'student_list' %}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">View All &rarr;</a>
+      </div>
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for st in recent_students %}
+          <div class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              {% if st.photo %}
+                <img src="{{ st.photo.url }}" alt="{{ st.full_name }}" class="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200">
+              {% else %}
+                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-600">{{ st.full_name|slice:":1" }}</div>
+              {% endif %}
+              <div>
+                <a href="{% url 'student_detail' st.pk %}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600">{{ st.full_name }}</a>
+                <p class="text-xs text-slate-500">{{ st.reg_no }} &bull; {{ st.course.code }}{% if st.batch %} ({{ st.batch.name }}){% endif %}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700">₹{{ st.monthly_fee|floatformat:0|intcomma }}/mo</span>
+              <p class="mt-0.5 text-[11px] text-slate-400">{{ st.admission_date|date:"d M Y" }}</p>
+            </div>
+          </div>
+        {% empty %}
+          <p class="py-4 text-center text-xs text-slate-500">No student registrations found.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Recent Fee Receipts</h2>
+        <a href="{% url 'fee_list' %}?month={{ selected_month }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Monthly Fees &rarr;</a>
+      </div>
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for p in recent_payments %}
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <a href="{% url 'payment_receipt' p.pk %}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600">{{ p.monthly_fee.student.full_name }}</a>
+              <p class="text-xs text-slate-500">{{ p.receipt_no }} &bull; {{ p.payment_mode }} &bull; {{ p.monthly_fee.month_label }}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-bold tabular-nums text-emerald-600">+₹{{ p.amount|floatformat:0|intcomma }}</span>
+              <p class="text-[11px] text-slate-400">{{ p.paid_on|date:"d M Y" }}</p>
+            </div>
+          </div>
+        {% empty %}
+          <p class="py-4 text-center text-xs text-slate-500">No fee payments recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

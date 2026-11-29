@@ -1,0 +1,114 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Staff &amp; Payroll{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <div class="ui-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </span>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Teachers, Staff &amp; Salary Payouts</h2>
+                <p class="text-xs text-slate-500">Manage institute staff and generate monthly salary slips.</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if active_membership.can_manage_modules %}
+            <a href="{% url 'module_subfields' %}?module=staff" class="btn-ghost">+ Sub-Fields</a>
+            {% endif %}
+            <button type="button" onclick="openDrawer('payout-drawer')" class="btn-dark">+ Pay Salary</button>
+            {% if limit_reached %}
+                <a href="{% url 'billing_overview' %}" class="btn-primary bg-amber-600 hover:bg-amber-700">Upgrade for More</a>
+            {% else %}
+                <button type="button" onclick="openDrawer('staff-drawer')" class="btn-primary">+ Add Staff</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-4">
+        <div class="ui-card p-5">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Staff Directory ({{ staff|length }})</h3>
+            <div class="divide-y divide-slate-100 text-sm">
+                {% for m in staff %}
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-semibold text-slate-900">{{ m.full_name }} <span class="text-xs text-slate-400">({{ m.staff_id }})</span></div>
+                        <div class="text-xs text-slate-500">{{ m.role_title }} &middot; {{ m.phone }}</div>
+                    </div>
+                    <div class="text-right tabular-nums">
+                        <div class="font-bold text-slate-900">₹{{ m.monthly_salary }}/mo</div>
+                        <span class="text-[11px] font-semibold {% if m.is_active %}text-emerald-600{% else %}text-slate-400{% endif %}">{% if m.is_active %}Active{% else %}Inactive{% endif %}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-500 py-4">No staff added yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="ui-card p-5">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Recent Salary Payouts</h3>
+            <div class="divide-y divide-slate-100 text-sm">
+                {% for p in payouts %}
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-semibold text-slate-900">{{ p.staff.full_name }} &middot; {{ p.slip_no }}</div>
+                        <div class="text-xs text-slate-500">{{ p.salary_month|date:"M Y" }} &middot; Paid {{ p.paid_on }}</div>
+                    </div>
+                    <div class="font-bold text-indigo-700 tabular-nums">₹{{ p.net_paid }}</div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-500 py-4">No salary payouts recorded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Add Staff -->
+{% if not limit_reached %}
+<div id="staff-drawer" data-drawer class="{% if not staff_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('staff-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not staff_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold">Add Staff Member</h3>
+            <button type="button" onclick="closeDrawer('staff-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-4 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="staff" />
+            <div class="saas-grid-form">
+                {{ staff_form.as_p }}
+            </div>
+            {% include 'workspace/_subfield_inputs.html' with subfields=subfields existing_data=None %}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('staff-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Right-Side Drawer: Salary Payout -->
+<div id="payout-drawer" data-drawer class="{% if not payout_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('payout-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not payout_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold">Record Salary Payout</h3>
+            <button type="button" onclick="closeDrawer('payout-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-4 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="payout" />
+            <div class="saas-grid-form">
+                {{ payout_form.as_p }}
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('payout-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-dark">Record Payout</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

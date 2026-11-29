@@ -1,0 +1,149 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Staff Payroll & Advances • Netaji Institute ERP{% endblock %}
+{% block page_title %}Staff Salary, Advances &amp; Slips{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">Attendance-linked salary calculation, advances, payouts, and printable salary slips for {{ selected_month_label }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  <form method="get" class="flex items-center gap-2">
+    <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+           class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+  </form>
+{% endblock %}
+
+{% block content %}
+  <!-- Summary KPIs -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Base Payroll ({{ selected_month_label }})</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">₹{{ total_base|floatformat:0|intcomma }}</p>
+    </div>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-amber-700">Salary Advances Given</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-amber-900">₹{{ total_adv|floatformat:0|intcomma }}</p>
+    </div>
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-emerald-700">Net Salaries Paid</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-emerald-900">₹{{ total_paid|floatformat:0|intcomma }}</p>
+    </div>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <!-- Salary Sheet -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs xl:col-span-2">
+      <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+        <h2 class="text-sm font-bold text-slate-900">Monthly Salary Sheet &mdash; {{ selected_month_label }}</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-white text-left text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Staff</th>
+              <th class="px-5 py-3 text-center">P / HD / A</th>
+              <th class="px-5 py-3 text-right">Base</th>
+              <th class="px-5 py-3 text-right">Advances</th>
+              <th class="px-5 py-3 text-right">Est. Net</th>
+              <th class="px-5 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for r in rows %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">{{ r.member.full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ r.member.emp_code }} &bull; {{ r.member.role }}</div>
+                </td>
+                <td class="px-5 py-3.5 text-center text-xs font-semibold tabular-nums">
+                  <span class="text-emerald-600">{{ r.att.present }}</span> /
+                  <span class="text-amber-600">{{ r.att.half_day }}</span> /
+                  <span class="text-rose-600">{{ r.att.absent }}</span>
+                </td>
+                <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">₹{{ r.member.monthly_salary|floatformat:0|intcomma }}</td>
+                <td class="px-5 py-3.5 text-right tabular-nums text-amber-700">₹{{ r.advances|floatformat:0|intcomma }}</td>
+                <td class="px-5 py-3.5 text-right font-bold tabular-nums text-slate-900">
+                  {% if r.payment %}
+                    <span class="text-emerald-700">₹{{ r.payment.net_paid|floatformat:0|intcomma }}</span>
+                  {% else %}
+                    ₹{{ r.est_net|floatformat:0|intcomma }}
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                  {% if r.payment %}
+                    <a href="{% url 'salary_slip' r.payment.pk %}" class="inline-flex rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                      Salary Slip
+                    </a>
+                  {% else %}
+                    <a href="{% url 'staff_pay_salary' r.member.pk %}?month={{ selected_month }}" class="inline-flex rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700">
+                      Pay Salary
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="px-5 py-8 text-center text-xs text-slate-500">No active staff members.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Record Salary Advance Form + List -->
+    <div class="space-y-6">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <h2 class="text-sm font-bold text-slate-900">Issue Salary Advance</h2>
+        <form method="post" class="mt-4 space-y-3">
+          {% csrf_token %}
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Staff Member</label>
+            {{ adv_form.staff }}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Month</label>
+              {{ adv_form.month }}
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Amount (₹)</label>
+              {{ adv_form.amount }}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Date</label>
+              {{ adv_form.advance_date }}
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Mode</label>
+              {{ adv_form.payment_mode }}
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-500">Remarks</label>
+            {{ adv_form.remarks }}
+          </div>
+          <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Record Advance</button>
+        </form>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Advances in {{ selected_month_label }}</h3>
+        <div class="mt-3 divide-y divide-slate-100 text-xs">
+          {% for adv in advances %}
+            <div class="flex items-center justify-between py-2.5">
+              <div>
+                <div class="font-bold text-slate-800">{{ adv.staff.full_name }}</div>
+                <div class="text-slate-500">{{ adv.advance_date|date:"d M Y" }} &bull; {{ adv.payment_mode }}</div>
+              </div>
+              <span class="font-bold tabular-nums text-amber-700">₹{{ adv.amount|floatformat:0|intcomma }}</span>
+            </div>
+          {% empty %}
+            <p class="py-4 text-center text-slate-400">No advances recorded this month.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

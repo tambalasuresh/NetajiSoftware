@@ -1,0 +1,93 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Core Module Sub-Fields{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Top Header Bar -->
+    <div class="ui-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </span>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Custom Sub-Fields for Core Modules</h2>
+                <p class="text-xs text-slate-500">Add extra institute-specific fields directly inside Students, Courses, and Staff forms.</p>
+            </div>
+        </div>
+        <button type="button" onclick="openDrawer('subfield-drawer')" class="btn-primary">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Add Sub-Field</span>
+        </button>
+    </div>
+
+    <!-- 3-Column Bento Module Groups -->
+    <div class="grid md:grid-cols-3 gap-4">
+        {% for grp in grouped %}
+        <div class="ui-card p-5 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <span class="h-8 w-8 rounded-xl flex items-center justify-center {% if grp.key == 'students' %}bg-indigo-50 text-indigo-600{% elif grp.key == 'courses' %}bg-emerald-50 text-emerald-600{% else %}bg-violet-50 text-violet-600{% endif %}">
+                            {% if grp.key == 'students' %}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            {% elif grp.key == 'courses' %}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            {% else %}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            {% endif %}
+                        </span>
+                        <h3 class="font-bold text-slate-900 text-sm">{{ grp.label }}</h3>
+                    </div>
+                    <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">{{ grp.fields|length }}</span>
+                </div>
+
+                <div class="divide-y divide-slate-100">
+                    {% for sf in grp.fields %}
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-semibold text-slate-900 text-sm">{{ sf.label }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700">{{ sf.get_field_type_display }}</span>
+                                {% if sf.is_required %}<span class="text-[10px] text-rose-600 font-bold">Required</span>{% endif %}
+                            </div>
+                            {% if sf.options_csv %}<div class="text-[11px] text-slate-500 truncate mt-0.5">Options: {{ sf.options_csv }}</div>{% endif %}
+                        </div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete" />
+                            <input type="hidden" name="field_id" value="{{ sf.id }}" />
+                            <button class="text-[11px] text-rose-600 font-semibold hover:underline cursor-pointer">Delete</button>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400 py-4 text-center">No extra sub-fields yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Add Core Module Sub-Field -->
+<div id="subfield-drawer" data-drawer class="{% if not form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('subfield-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md {% if not form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Add Core Module Sub-Field</h3>
+                <p class="text-xs text-indigo-200">Appears automatically on Students, Courses, or Staff forms.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('subfield-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add" />
+            {{ form.as_p }}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('subfield-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">+ Save Sub-Field</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

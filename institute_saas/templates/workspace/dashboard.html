@@ -1,0 +1,347 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Institute Dashboard{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Executive Institute Header Card -->
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0b1120] via-indigo-950 to-violet-950 text-white p-5 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0 relative z-10">
+            {% if active_institute.logo %}
+            <div class="h-14 w-14 rounded-2xl bg-white overflow-hidden flex-shrink-0 ring-2 ring-white/25 shadow-lg">
+                <img src="{{ active_institute.logo.url }}" alt="{{ active_institute.name }}" class="h-full w-full object-cover" />
+            </div>
+            {% else %}
+            <div class="h-14 w-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white font-extrabold text-lg flex items-center justify-center flex-shrink-0 ring-2 ring-white/20 shadow-lg">
+                {{ active_institute.initials }}
+            </div>
+            {% endif %}
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-500/30 border border-indigo-400/30 text-indigo-100 text-[11px] font-bold tracking-wide">{{ active_institute.code }}</span>
+                    <span class="text-xs font-medium text-indigo-200">{{ active_institute.get_institute_type_display }}{% if active_institute.city %} &middot; {{ active_institute.city }}{% endif %}</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-white truncate mt-0.5">{{ active_institute.name }}</h2>
+                <div class="text-xs text-slate-300 truncate">{{ active_institute.email }} &middot; {{ active_institute.phone }}</div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 relative z-10">
+            {% if active_membership.can_manage_modules %}
+            <button type="button" onclick="openDrawer('profile-drawer')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                <svg class="w-4 h-4 text-indigo-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span>Edit Details &amp; Logo</span>
+            </button>
+            <a href="{% url 'manage_needs' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold transition">
+                <svg class="w-4 h-4 text-indigo-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                <span>Modules</span>
+            </a>
+            {% endif %}
+            {% if 'custom_needs' in enabled_module_keys %}
+            <a href="{% url 'custom_needs_list' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-indigo-900 hover:bg-indigo-50 text-xs sm:text-sm font-bold shadow-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Add Main Need</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Action Pills with Icons -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0 mr-1">Quick Actions:</span>
+        {% if 'courses' in enabled_module_keys %}
+        <a href="{% url 'courses_list' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Courses</span>
+        </a>
+        {% endif %}
+        {% if 'students' in enabled_module_keys %}
+        <a href="{% url 'students_list' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+            <span>Enroll Student</span>
+        </a>
+        {% endif %}
+        {% if 'fees' in enabled_module_keys %}
+        <a href="{% url 'fees_list' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span>Collect Fee</span>
+        </a>
+        {% endif %}
+        {% if 'attendance' in enabled_module_keys %}
+        <a href="{% url 'attendance_view' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Attendance</span>
+        </a>
+        {% endif %}
+        {% if 'exams' in enabled_module_keys %}
+        <a href="{% url 'exams_list' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Conduct Exams</span>
+        </a>
+        {% endif %}
+        {% if active_membership.can_manage_modules %}
+        <a href="{% url 'module_subfields' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 font-semibold flex-shrink-0 transition">
+            <svg class="w-3.5 h-3.5 text-violet-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <span>Core Sub-Fields</span>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Guided Setup Strip -->
+    {% if setup_done_count < setup_steps|length %}
+    <div class="ui-card p-3.5 border-indigo-200/80 bg-indigo-50/30">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>Start Here — Quick Setup Guide</span>
+            </span>
+            <span class="text-xs font-bold text-indigo-600 tabular-nums">{{ setup_done_count }}/{{ setup_steps|length }} Done</span>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {% for s in setup_steps %}
+            <a href="{{ s.url }}" class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition {% if s.done %}border-emerald-200 bg-emerald-50/70 text-slate-500{% else %}border-slate-200 bg-white hover:border-indigo-400 text-slate-800 font-medium{% endif %}">
+                <span class="flex items-center gap-2 truncate">
+                    <span class="h-4 w-4 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 {% if s.done %}bg-emerald-600 text-white{% else %}bg-indigo-600 text-white{% endif %}">
+                        {% if s.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}
+                    </span>
+                    <span class="truncate {% if s.done %}line-through{% endif %}">{{ s.label }}</span>
+                </span>
+                <span class="text-indigo-600 font-bold ml-1">&rarr;</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- KPI Stat Bento Cards with Icons -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {% if 'students' in enabled_module_keys %}
+        <div class="ui-card p-4 hover:shadow-md transition">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="text-xs text-slate-500 font-semibold">Active Students</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">{{ stats.active_students }}</div>
+                </div>
+                <span class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+            </div>
+            <a href="{% url 'students_list' %}" class="text-xs text-indigo-600 font-semibold mt-2 inline-flex items-center gap-1 hover:underline">Manage students &rarr;</a>
+        </div>
+        {% endif %}
+
+        {% if 'fees' in enabled_module_keys %}
+        <div class="ui-card p-4 hover:shadow-md transition">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="text-xs text-slate-500 font-semibold">Month Collected</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1 tabular-nums">₹{{ stats.fee_collected|floatformat:0 }}</div>
+                </div>
+                <span class="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+            </div>
+            <div class="text-[11px] text-amber-600 font-semibold mt-2 tabular-nums">Pending dues: ₹{{ stats.fee_pending|floatformat:0 }}</div>
+        </div>
+        {% endif %}
+
+        {% if 'attendance' in enabled_module_keys %}
+        <div class="ui-card p-4 hover:shadow-md transition">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="text-xs text-slate-500 font-semibold">Today's Attendance</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">{% if stats.att_pct is not None %}{{ stats.att_pct }}%{% else %}—{% endif %}</div>
+                </div>
+                <span class="h-10 w-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </span>
+            </div>
+            <a href="{% url 'attendance_view' %}" class="text-xs text-cyan-700 font-semibold mt-2 inline-flex items-center gap-1 hover:underline">Mark sheet &rarr;</a>
+        </div>
+        {% endif %}
+
+        {% if 'custom_needs' in enabled_module_keys %}
+        <div class="ui-card p-4 hover:shadow-md transition">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="text-xs text-slate-500 font-semibold">Main Custom Needs</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-violet-600 mt-1 tabular-nums">{{ stats.custom_needs_count }}</div>
+                </div>
+                <span class="h-10 w-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                </span>
+            </div>
+            <a href="{% url 'custom_needs_list' %}" class="text-xs text-violet-700 font-semibold mt-2 inline-flex items-center gap-1 hover:underline">Manage sub-fields &rarr;</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Bottom 2-Column Bento Panels -->
+    <div class="grid lg:grid-cols-12 gap-4">
+        {% if 'fees' in enabled_module_keys %}
+        <div class="lg:col-span-6 ui-card p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                    <span>Recent Fee Activity</span>
+                </h3>
+                <a href="{% url 'fees_list' %}" class="text-xs text-indigo-600 font-semibold hover:underline">View all &rarr;</a>
+            </div>
+            {% if recent_fees %}
+            <div class="divide-y divide-slate-100 text-sm">
+                {% for f in recent_fees %}
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="h-8 w-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                            {{ f.student.full_name|slice:":2"|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 text-xs sm:text-sm truncate">{{ f.student.full_name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ f.receipt_no }} &middot; {{ f.billing_month|date:"M Y" }}</div>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 tabular-nums">
+                        <div class="font-bold text-slate-900 text-xs sm:text-sm">₹{{ f.amount_paid }}</div>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-semibold {% if f.payment_status == 'paid' %}text-emerald-600{% elif f.payment_status == 'partial' %}text-amber-600{% else %}text-rose-600{% endif %}">
+                            <span class="h-1.5 w-1.5 rounded-full {% if f.payment_status == 'paid' %}bg-emerald-500{% elif f.payment_status == 'partial' %}bg-amber-500{% else %}bg-rose-500{% endif %}"></span>
+                            {{ f.get_payment_status_display }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-500 py-4">No fee records yet. Enroll a student and generate dues in Monthly Fees.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="{% if 'fees' in enabled_module_keys %}lg:col-span-6{% else %}lg:col-span-12{% endif %} ui-card p-4 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        <span>Your Main Needs &amp; Sub-Fields</span>
+                    </h3>
+                    <a href="{% url 'custom_needs_list' %}" class="text-xs text-indigo-600 font-semibold hover:underline">+ Manage &rarr;</a>
+                </div>
+                {% if custom_needs %}
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    {% for cn in custom_needs %}
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-300 transition flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="font-semibold text-xs sm:text-sm text-slate-900 truncate">{{ cn.name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ cn.entries.count }} item(s) &middot; {{ cn.get_category_display }}</div>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] font-semibold">
+                            <a href="{% url 'custom_need_fields' cn.id %}" class="text-indigo-600 hover:underline">+ Sub-Fields</a>
+                            <span class="text-slate-300">|</span>
+                            <a href="{% url 'custom_need_detail' cn.id %}" class="text-slate-800 hover:underline">Open &rarr;</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-xs text-slate-500 py-4">
+                    No custom needs yet. <a href="{% url 'custom_needs_list' %}" class="text-indigo-600 font-semibold underline">Create your first Main Need &amp; Sub-Fields &rarr;</a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if active_subscription %}
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Plan: <strong class="text-slate-800">{{ active_subscription.plan.name }}</strong> ({{ active_subscription.days_remaining }}d left)</span>
+                <a href="{% url 'billing_overview' %}" class="text-indigo-600 font-semibold hover:underline">Billing &amp; Invoices &rarr;</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Slide-Over Drawer: Edit Institute Details & Logo -->
+{% if active_membership.can_manage_modules %}
+<div id="profile-drawer" data-drawer class="{% if not profile_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('profile-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md {% if not profile_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Edit Institute Details &amp; Logo</h3>
+                <p class="text-xs text-indigo-200">Changes appear across your sidebar, dashboard &amp; receipts.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('profile-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile" />
+
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="h-12 w-12 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center overflow-hidden border border-indigo-200 flex-shrink-0">
+                    {% if active_institute.logo %}
+                    <img id="dash-logo-preview" src="{{ active_institute.logo.url }}" alt="{{ active_institute.name }}" class="h-full w-full object-cover" />
+                    {% else %}
+                    <span id="dash-logo-initials">{{ active_institute.initials }}</span>
+                    <img id="dash-logo-preview" src="" alt="Preview" class="hidden h-full w-full object-cover" />
+                    {% endif %}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <label for="id_logo" class="!mb-0.5">Upload New Logo</label>
+                    <input type="file" name="logo" id="id_logo" accept="image/*,.svg" onchange="previewDashLogo(this)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                    {{ profile_form.logo.errors }}
+                </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                    <label>Institute Name *</label>
+                    {{ profile_form.name }}
+                    {{ profile_form.name.errors }}
+                </div>
+                <div>
+                    <label>Institute Type *</label>
+                    {{ profile_form.institute_type }}
+                </div>
+                <div>
+                    <label>Phone *</label>
+                    {{ profile_form.phone }}
+                </div>
+                <div>
+                    <label>Email *</label>
+                    {{ profile_form.email }}
+                </div>
+                <div>
+                    <label>City</label>
+                    {{ profile_form.city }}
+                </div>
+                <div>
+                    <label>Website</label>
+                    {{ profile_form.website }}
+                </div>
+            </div>
+            <div>
+                <label>Address</label>
+                {{ profile_form.address }}
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('profile-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save Institute Details</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function previewDashLogo(input) {
+    const img = document.getElementById('dash-logo-preview');
+    const initials = document.getElementById('dash-logo-initials');
+    if (input.files && input.files[0] && img) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+            if (initials) initials.classList.add('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endif %}
+{% endblock %}

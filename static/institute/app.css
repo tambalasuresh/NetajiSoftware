@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Attendance Radio Pill Styling */
+.att-pill input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.att-pill label {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.att-pill input[type="radio"]:checked + label.pill-present {
+  background-color: #10b981;
+  color: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.35);
+}
+
+.att-pill input[type="radio"]:checked + label.pill-absent {
+  background-color: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 1px 3px rgba(239, 68, 68, 0.35);
+}
+
+.att-pill input[type="radio"]:checked + label.pill-late,
+.att-pill input[type="radio"]:checked + label.pill-half_day {
+  background-color: #f59e0b;
+  color: #ffffff;
+  border-color: #d97706;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.35);
+}
+
+.att-pill input[type="radio"]:checked + label.pill-leave {
+  background-color: #6366f1;
+  color: #ffffff;
+  border-color: #4f46e5;
+  box-shadow: 0 1px 3px rgba(99, 102, 241, 0.35);
+}
+
+/* Print Styles for Fee Receipts */
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}

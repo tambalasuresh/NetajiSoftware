@@ -1,0 +1,252 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}{{ active_institute.name|default:"Workspace" }} — EduPulse SaaS{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=12" />
+</head>
+<body class="bg-[#f4f6fb] text-slate-900 min-h-screen flex antialiased">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="drawer-backdrop" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden no-print"></div>
+
+    <!-- Midnight SaaS Sidebar -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-68 lg:w-60 lg:sticky lg:top-0 lg:h-screen bg-[#0b1120] text-slate-200 flex-shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out min-h-screen lg:min-h-0 border-r border-slate-800/80 no-print">
+        <div class="overflow-y-auto dark-scroll flex-1">
+            <!-- Brand / Institute Card -->
+            <div class="p-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
+                <a href="{% url 'workspace_dashboard' %}" class="flex items-center gap-2.5 min-w-0">
+                    {% if active_institute.logo %}
+                    <div class="h-9 w-9 rounded-xl bg-white overflow-hidden flex-shrink-0 ring-1 ring-white/25 shadow-sm">
+                        <img src="{{ active_institute.logo.url }}" alt="{{ active_institute.name }}" class="h-full w-full object-cover" />
+                    </div>
+                    {% else %}
+                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm ring-1 ring-white/15">
+                        {{ active_institute.initials }}
+                    </div>
+                    {% endif %}
+                    <div class="min-w-0">
+                        <div class="font-semibold text-[13px] text-white truncate">{{ active_institute.name }}</div>
+                        <div class="text-[11px] text-slate-400 truncate">{{ active_institute.code }} &middot; {{ active_institute.get_institute_type_display }}</div>
+                    </div>
+                </a>
+                <button type="button" onclick="toggleMobileDrawer(false)" aria-label="Close Menu" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            {% if user_institutes|length > 1 %}
+            <div class="px-3 pt-2.5">
+                <select onchange="if(this.value) window.location.href=this.value" class="w-full bg-slate-900 border border-slate-700/80 text-xs rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500">
+                    {% for inst in user_institutes %}
+                        <option value="{% url 'switch_institute' inst.id %}" {% if inst.id == active_institute.id %}selected{% endif %}>{{ inst.name }} ({{ inst.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <nav class="p-2.5 space-y-0.5 text-[13px]">
+                <a href="{% url 'workspace_dashboard' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl transition {% if request.path == '/app/' %}bg-indigo-600 text-white font-semibold shadow-sm{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Modules</div>
+
+                {% if 'courses' in enabled_module_keys %}
+                <a href="{% url 'courses_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/courses/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <span>Courses &amp; Batches</span>
+                </a>
+                {% endif %}
+                {% if 'students' in enabled_module_keys %}
+                <a href="{% url 'students_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/students/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Students</span>
+                </a>
+                {% endif %}
+                {% if 'fees' in enabled_module_keys %}
+                <a href="{% url 'fees_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/fees/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    <span>Monthly Fees</span>
+                </a>
+                {% endif %}
+                {% if 'attendance' in enabled_module_keys %}
+                <a href="{% url 'attendance_view' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/attendance/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Attendance</span>
+                </a>
+                {% endif %}
+                {% if 'staff' in enabled_module_keys %}
+                <a href="{% url 'staff_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/staff/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    <span>Staff &amp; Payroll</span>
+                </a>
+                {% endif %}
+                {% if 'finance' in enabled_module_keys %}
+                <a href="{% url 'finance_view' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/finance/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    <span>Expenses &amp; Cashflow</span>
+                </a>
+                {% endif %}
+                {% if 'reports' in enabled_module_keys %}
+                <a href="{% url 'reports_view' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/reports/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Reports &amp; CSV</span>
+                </a>
+                {% endif %}
+                {% if 'exams' in enabled_module_keys %}
+                <a href="{% url 'exams_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/exams/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Exams &amp; Results</span>
+                </a>
+                {% endif %}
+
+                {% if 'custom_needs' in enabled_module_keys %}
+                <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold flex items-center justify-between">
+                    <span>Main Needs</span>
+                    <a href="{% url 'custom_needs_list' %}" class="text-indigo-400 hover:text-indigo-300">+ New</a>
+                </div>
+                <a href="{% url 'custom_needs_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if request.path == '/app/custom-needs/' %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    <span>All Main Needs</span>
+                </a>
+                {% for cn in custom_needs_nav %}
+                    <a href="{% url 'custom_need_detail' cn.id %}" class="block px-3 py-1.5 pl-9 text-xs rounded-xl transition truncate {% if cn.id|stringformat:'s' in request.path and '/custom-needs/' in request.path %}bg-slate-800 text-white font-semibold{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                        &bull; {{ cn.name }}
+                    </a>
+                {% endfor %}
+                {% endif %}
+
+                <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Settings &amp; Plan</div>
+                <a href="{% url 'manage_needs' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/needs/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                    <span>Customize Modules</span>
+                </a>
+                {% if active_membership.can_manage_modules %}
+                <a href="{% url 'module_subfields' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/subfields/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span>Core Sub-Fields</span>
+                </a>
+                {% endif %}
+                <a href="{% url 'billing_overview' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/billing/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                    <span>Monthly Subscription</span>
+                </a>
+                {% if active_membership.can_manage_team %}
+                <a href="{% url 'team_list' %}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition {% if '/app/team/' in request.path %}bg-indigo-600 text-white font-semibold{% else %}text-slate-300 hover:bg-slate-800/70 hover:text-white{% endif %}">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <span>Team &amp; Roles</span>
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+
+        <div class="p-3.5 border-t border-slate-800/80 text-xs bg-slate-950/60 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <div class="text-slate-200 font-semibold truncate">{{ request.user.get_full_name|default:request.user.email }}</div>
+                <div class="text-[11px] text-slate-400 capitalize">{{ active_membership.get_role_display }}</div>
+            </div>
+            <a href="{% url 'logout' %}" title="Sign out" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/20 text-rose-300 hover:text-rose-200 font-semibold text-[11px] flex-shrink-0 transition">Logout</a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-clip">
+        <!-- Single Unified Top Command Bar -->
+        <header class="bg-white/95 backdrop-blur border-b border-slate-200/90 h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30 flex-shrink-0 no-print">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Open Menu" class="lg:hidden p-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                {% if active_institute.logo %}
+                <img src="{{ active_institute.logo.url }}" alt="{{ active_institute.name }}" class="h-7 w-7 rounded-lg object-cover border border-slate-200 flex-shrink-0" />
+                {% endif %}
+                <h1 class="font-bold text-slate-900 text-sm sm:text-base truncate">{% block page_title %}Workspace{% endblock %}</h1>
+
+                {% if 'custom_needs' in enabled_module_keys and top_pinned_needs %}
+                <div class="hidden xl:flex items-center gap-1.5 pl-3 ml-2 border-l border-slate-200">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Main:</span>
+                    {% for pn in top_pinned_needs|slice:":4" %}
+                    <a href="{% url 'custom_need_detail' pn.id %}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition {% if pn.id|stringformat:'s' in request.path and '/custom-needs/' in request.path %}bg-indigo-600 text-white border-indigo-600{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-400{% endif %}">
+                        {{ pn.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                {% if active_subscription %}
+                    {% with status=active_subscription.effective_status %}
+                    <a href="{% url 'billing_overview' %}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition {% if status == 'active' %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% elif status == 'trial' %}bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100{% else %}bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100{% endif %}">
+                        <span class="h-1.5 w-1.5 rounded-full {% if status == 'active' %}bg-emerald-500{% elif status == 'trial' %}bg-indigo-500{% else %}bg-rose-500{% endif %}"></span>
+                        <span class="hidden sm:inline">{{ active_subscription.plan.name }}</span>
+                        <span>{% if status == 'trial' %}{{ active_subscription.days_remaining }}d Trial{% elif status == 'active' %}{{ active_subscription.days_remaining }}d{% else %}Renew{% endif %}</span>
+                    </a>
+                    {% endwith %}
+                {% endif %}
+                {% if active_membership.can_manage_modules %}
+                <a href="{% url 'module_subfields' %}" class="hidden md:inline-flex px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">+ Sub-Fields</a>
+                {% endif %}
+                <a href="{% url 'manage_needs' %}" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition">+ Needs</a>
+            </div>
+        </header>
+
+        {% include '_ui_feedback.html' %}
+
+        <main class="p-3 sm:p-5 flex-1 max-w-[1600px] w-full mx-auto min-w-0">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        function toggleMobileDrawer(open) {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('drawer-backdrop');
+            if (!sidebar || !backdrop) return;
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+        function openDrawer(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            const panel = el.querySelector('[data-drawer-panel]');
+            if (panel) {
+                requestAnimationFrame(() => panel.classList.remove('translate-x-full'));
+            }
+        }
+        function closeDrawer(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const panel = el.querySelector('[data-drawer-panel]');
+            if (panel) {
+                panel.classList.add('translate-x-full');
+                setTimeout(() => el.classList.add('hidden'), 180);
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+        function openModal(id) { openDrawer(id); }
+        function closeModal(id) { closeDrawer(id); }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                toggleMobileDrawer(false);
+                document.querySelectorAll('[data-drawer], [data-modal]').forEach(d => {
+                    if (!d.classList.contains('hidden')) closeDrawer(d.id);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

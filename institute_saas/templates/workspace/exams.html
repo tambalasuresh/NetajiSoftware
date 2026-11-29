@@ -1,0 +1,204 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Exams &amp; Subject-Wise Results{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Top Header & Actions -->
+    <div class="ui-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </span>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Conduct Exams &amp; Subject-Wise Marks</h2>
+                <p class="text-xs text-slate-500">1. Add Subjects &rarr; 2. Schedule Exam &rarr; 3. Enter Subject Marks &amp; Print Report Cards.</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'online_exam_portal' active_institute.code %}" target="_blank" class="btn-ghost">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <span>Student Exam Portal</span>
+            </a>
+            <button type="button" onclick="openDrawer('subject-drawer')" class="btn-dark">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                <span>Subjects ({{ subjects|length }})</span>
+            </button>
+            <button type="button" onclick="openDrawer('exam-drawer')" class="btn-primary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Conduct New Exam</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Total Exams</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{{ metrics.total_exams }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Published Results</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">{{ metrics.published_count }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Active Subjects</div>
+            <div class="text-2xl font-extrabold text-indigo-600 mt-1 tabular-nums">{{ metrics.subjects_count }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Overall Pass Rate</div>
+            <div class="text-2xl font-extrabold text-violet-600 mt-1 tabular-nums">{% if metrics.pass_rate is not None %}{{ metrics.pass_rate }}%{% else %}—{% endif %}</div>
+        </div>
+    </div>
+
+    <!-- Exams Table -->
+    <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-3 px-4">Exam</th>
+                        <th class="text-left py-3 px-4">Course / Batch</th>
+                        <th class="text-left py-3 px-4">Subjects</th>
+                        <th class="text-left py-3 px-4">Date</th>
+                        <th class="text-left py-3 px-4">Status</th>
+                        <th class="text-right py-3 px-4">Marks &amp; Reports</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for ex in exams %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900">{{ ex.title }}</div>
+                            <div class="text-xs text-slate-500 font-mono">{{ ex.exam_code }}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            <div class="font-medium text-slate-800">{{ ex.course.name|default:"All Courses" }}</div>
+                            <div class="text-slate-500">{{ ex.batch.name|default:"All Batches" }}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap gap-1">
+                                {% for p in ex.papers.all %}
+                                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold">{{ p.subject.name }}</span>
+                                {% empty %}
+                                <span class="text-xs text-slate-400">No subjects yet</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">{{ ex.exam_date }}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {% if ex.status == 'published' %}bg-emerald-50 text-emerald-700{% elif ex.status == 'completed' %}bg-indigo-50 text-indigo-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+                                {{ ex.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                            <a href="{% url 'exam_detail' ex.id %}" class="btn-primary !py-1.5 !px-3 !text-xs">Enter Marks &rarr;</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="py-10 text-center text-slate-500 text-sm">No exams scheduled yet. Click <strong>Conduct New Exam</strong> above to get started.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Conduct New Exam -->
+<div id="exam-drawer" data-drawer class="{% if not exam_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('exam-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not exam_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Conduct New Exam</h3>
+                <p class="text-xs text-indigo-200">Pick course/batch, future date, and subjects.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('exam-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="exam" />
+            <div class="saas-grid-form">
+                <div>
+                    <label>Exam Title *</label>
+                    {{ exam_form.title }}
+                    {{ exam_form.title.errors }}
+                </div>
+                <div>
+                    <label>Exam Date *</label>
+                    {{ exam_form.exam_date }}
+                    {{ exam_form.exam_date.errors }}
+                </div>
+                <div>
+                    <label>Course</label>
+                    {{ exam_form.course }}
+                </div>
+                <div>
+                    <label>Batch</label>
+                    {{ exam_form.batch }}
+                </div>
+            </div>
+            <div>
+                <label>Include Subjects</label>
+                {% if subjects %}
+                <div class="grid sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                    {% for sub in subjects %}
+                    <label class="!mb-0 flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+                        <input type="checkbox" name="subjects" value="{{ sub.id }}" class="h-4 w-4 text-indigo-600 rounded" />
+                        <span>{{ sub.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5">No subjects added yet — open <strong>Subjects</strong> first or add papers on the next step.</p>
+                {% endif %}
+            </div>
+            <div>
+                <label>Remarks</label>
+                {{ exam_form.remarks }}
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('exam-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Create Exam &amp; Enter Marks &rarr;</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Manage Subjects -->
+<div id="subject-drawer" data-drawer class="{% if not subject_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('subject-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md {% if not subject_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Institute Subjects</h3>
+                <p class="text-xs text-indigo-200">Add subjects for your courses or institute.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('subject-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <div class="p-5 flex-1 overflow-y-auto space-y-5">
+            <form method="post" class="space-y-3 saas-form">
+                {% csrf_token %}
+                <input type="hidden" name="form_type" value="subject" />
+                {{ subject_form.as_p }}
+                <button type="submit" class="w-full btn-primary">+ Add Subject</button>
+            </form>
+
+            <div class="border-t border-slate-200 pt-4">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Existing Subjects ({{ subjects|length }})</div>
+                <div class="divide-y divide-slate-100 text-xs">
+                    {% for sub in subjects %}
+                    <div class="py-2 flex items-center justify-between">
+                        <div>
+                            <span class="font-semibold text-slate-900">{{ sub.name }}</span>
+                            <span class="text-slate-400 ml-1">({{ sub.code }})</span>
+                        </div>
+                        <span class="text-slate-500">{{ sub.course.code|default:"All Courses" }}</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-slate-500">No subjects added yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

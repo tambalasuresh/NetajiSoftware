@@ -1,0 +1,74 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Expenses &amp; Monthly Cashflow{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Fee Income</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-0.5 tabular-nums">₹{{ summary.income }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Operational Expenses</div>
+            <div class="text-2xl font-extrabold text-rose-600 mt-0.5 tabular-nums">₹{{ summary.expenses }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Salaries Paid</div>
+            <div class="text-2xl font-extrabold text-amber-600 mt-0.5 tabular-nums">₹{{ summary.salaries }}</div>
+        </div>
+        <div class="ui-card p-4">
+            <div class="text-xs text-slate-500 font-semibold">Net Monthly Surplus</div>
+            <div class="text-2xl font-extrabold text-indigo-700 mt-0.5 tabular-nums">₹{{ summary.net }}</div>
+        </div>
+    </div>
+
+    <div class="ui-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+                <span class="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </span>
+                <div>
+                    <h3 class="font-bold text-slate-900">Operational Expense Ledger</h3>
+                    <p class="text-xs text-slate-500">Track rent, electricity, internet, stationery, and marketing spend.</p>
+                </div>
+            </div>
+            <button type="button" onclick="openDrawer('expense-drawer')" class="btn-primary">+ Log Expense</button>
+        </div>
+
+        <div class="divide-y divide-slate-100 text-sm">
+            {% for e in expenses %}
+            <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-semibold text-slate-900">{{ e.title }}</div>
+                    <div class="text-xs text-slate-500">{{ e.get_category_display }} &middot; {{ e.expense_date }}</div>
+                </div>
+                <div class="font-bold text-rose-600 tabular-nums">- ₹{{ e.amount }}</div>
+            </div>
+            {% empty %}
+            <p class="text-xs text-slate-500 py-6 text-center">No expenses logged yet. Click <strong>+ Log Expense</strong> above.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Log Expense -->
+<div id="expense-drawer" data-drawer class="{% if not form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('expense-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold">Log Operational Expense</h3>
+            <button type="button" onclick="closeDrawer('expense-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-4 saas-form">
+            {% csrf_token %}
+            <div class="saas-grid-form">
+                {{ form.as_p }}
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('expense-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

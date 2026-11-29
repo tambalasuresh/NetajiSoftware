@@ -1,0 +1,143 @@
+{% extends 'base_public.html' %}
+{% block title %}Sign In — EduPulse SaaS{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden grid lg:grid-cols-12">
+        <!-- Left Executive Brand Panel -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-[#0b1120] via-indigo-950 to-violet-950 text-white p-6 sm:p-7 flex flex-col justify-between gap-6">
+            <div>
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-indigo-200">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                    Multi-Tenant Institute Portal
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight mt-3 leading-snug">
+                    Welcome Back to Your Workspace
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                    Manage students, monthly fees, attendance, staff, and your custom institute sub-fields from one unified hub.
+                </p>
+
+                <div class="mt-5 space-y-2.5 text-xs">
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-7 w-7 rounded-lg bg-indigo-500/30 text-indigo-200 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </span>
+                        <span>Strictly isolated data per institute</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-7 w-7 rounded-lg bg-emerald-500/25 text-emerald-200 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        </span>
+                        <span>Tailored modules &amp; custom sub-fields</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 bg-white/8 border border-white/10 rounded-xl p-2.5">
+                        <span class="h-7 w-7 rounded-lg bg-amber-500/25 text-amber-200 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                        </span>
+                        <span>Instant monthly billing &amp; GST invoices</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-white/15 space-y-2 text-xs text-slate-300">
+                <div class="flex items-center justify-between gap-2">
+                    <span>New institute?</span>
+                    <a href="{% url 'register_institute' %}" class="font-bold text-white hover:text-indigo-200 underline">Start 14-day free trial &rarr;</a>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span>Student writing a test?</span>
+                    <a href="{% url 'online_exam_lookup' %}" class="font-bold text-emerald-300 hover:text-emerald-200 underline">Open Student Online Exam &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sign-In Form -->
+        <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="h-10 w-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0 border border-indigo-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                    </span>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Sign In</h2>
+                        <p class="text-xs text-slate-500">Use your institute owner, staff, or admin email.</p>
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div>{{ form.non_field_errors }}</div>
+                </div>
+                {% endif %}
+
+                <form method="post" class="mt-5 space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label for="id_login_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Email or Username</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/></svg>
+                            </span>
+                            <input type="text" name="login_id" id="id_login_id" value="{{ form.login_id.value|default:'' }}" required autofocus placeholder="owner@yourinstitute.com" class="w-full border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition" />
+                        </div>
+                        {{ form.login_id.errors }}
+                    </div>
+
+                    <div>
+                        <label for="id_password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            </span>
+                            <input type="password" name="password" id="id_password" required placeholder="Enter your password" class="w-full border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition" />
+                            <button type="button" onclick="togglePasswordVisibility()" aria-label="Show or hide password" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer">
+                                <svg id="eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
+                        </div>
+                        {{ form.password.errors }}
+                    </div>
+
+                    <button type="submit" data-loading-text="Signing in..." class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm shadow-indigo-600/20 transition cursor-pointer">
+                        Sign In to Workspace &rarr;
+                    </button>
+                </form>
+            </div>
+
+            <!-- 1-Click Demo Quick-Fill Cards -->
+            <div class="pt-4 border-t border-slate-100">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Demo Login (Click to Fill)</div>
+                <div class="grid sm:grid-cols-3 gap-2 text-left">
+                    <button type="button" onclick="fillDemo('alpha@edupulse.in', 'demo1234', 'Alpha Career Academy')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer">
+                        <div class="text-xs font-bold text-slate-900">Alpha Academy</div>
+                        <div class="text-[10px] text-emerald-700 font-semibold">Growth Active</div>
+                    </button>
+                    <button type="button" onclick="fillDemo('bright@edupulse.in', 'demo1234', 'Bright Future Tuition')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer">
+                        <div class="text-xs font-bold text-slate-900">Bright Tuition</div>
+                        <div class="text-[10px] text-indigo-700 font-semibold">Starter Trial</div>
+                    </button>
+                    <button type="button" onclick="fillDemo('superadmin@edupulse.in', 'admin1234', 'Platform Admin')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer">
+                        <div class="text-xs font-bold text-slate-900">Super-Admin</div>
+                        <div class="text-[10px] text-violet-700 font-semibold">SaaS Operator</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePasswordVisibility() {
+    const input = document.getElementById('id_password');
+    if (!input) return;
+    input.type = input.type === 'password' ? 'text' : 'password';
+}
+function fillDemo(email, pass, label) {
+    document.getElementById('id_login_id').value = email;
+    document.getElementById('id_password').value = pass;
+    if (window.showToast) {
+        window.showToast('Filled credentials for ' + label + '. Click Sign In to continue.', 'info', 'Demo Ready');
+    }
+}
+</script>
+{% endblock %}

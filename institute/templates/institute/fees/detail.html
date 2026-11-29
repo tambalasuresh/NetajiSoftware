@@ -1,0 +1,74 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Fee Details • Netaji Institute ERP{% endblock %}
+{% block page_title %}Fee Details &amp; Receipts{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">{{ monthly_fee.student.full_name }} ({{ monthly_fee.student.reg_no }}) &bull; {{ monthly_fee.month_label }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  {% if monthly_fee.balance_due > 0 %}
+    <a href="{% url 'fee_pay' monthly_fee.pk %}" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">+ Collect Payment</a>
+  {% endif %}
+  <a href="{% url 'fee_list' %}?month={{ monthly_fee.month }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">&larr; Back to Monthly Fees</a>
+{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-4xl space-y-6">
+    <div class="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:grid-cols-4">
+      <div>
+        <p class="text-xs font-semibold uppercase text-slate-400">Monthly Fee</p>
+        <p class="mt-1 text-xl font-bold tabular-nums text-slate-900">₹{{ monthly_fee.total_fee|floatformat:0|intcomma }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase text-slate-400">Discount</p>
+        <p class="mt-1 text-xl font-bold tabular-nums text-slate-600">₹{{ monthly_fee.discount|floatformat:0|intcomma }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase text-slate-400">Total Paid</p>
+        <p class="mt-1 text-xl font-bold tabular-nums text-emerald-600">₹{{ monthly_fee.paid_amount|floatformat:0|intcomma }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-semibold uppercase text-slate-400">Balance Due</p>
+        <p class="mt-1 text-xl font-bold tabular-nums text-rose-600">₹{{ monthly_fee.balance_due|floatformat:0|intcomma }}</p>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div class="border-b border-slate-200 bg-slate-50 px-6 py-3.5">
+        <h2 class="text-sm font-bold text-slate-900">Payment Transactions</h2>
+      </div>
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-white text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-6 py-3">Receipt No</th>
+            <th class="px-6 py-3">Paid Date</th>
+            <th class="px-6 py-3">Mode</th>
+            <th class="px-6 py-3">Remarks</th>
+            <th class="px-6 py-3 text-right">Amount</th>
+            <th class="px-6 py-3 text-right">Receipt</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for p in payments %}
+            <tr>
+              <td class="px-6 py-3.5 font-bold text-indigo-600">{{ p.receipt_no }}</td>
+              <td class="px-6 py-3.5 text-slate-700">{{ p.paid_on|date:"d M Y" }}</td>
+              <td class="px-6 py-3.5"><span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{{ p.payment_mode }}</span></td>
+              <td class="px-6 py-3.5 text-xs text-slate-500">{{ p.remarks|default:"—" }}</td>
+              <td class="px-6 py-3.5 text-right font-bold tabular-nums text-emerald-600">₹{{ p.amount|floatformat:0|intcomma }}</td>
+              <td class="px-6 py-3.5 text-right">
+                <a href="{% url 'payment_receipt' p.pk %}" class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">View / Print</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-6 py-8 text-center text-xs text-slate-500">No payments recorded yet for {{ monthly_fee.month_label }}.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

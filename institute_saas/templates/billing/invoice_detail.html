@@ -1,0 +1,70 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 space-y-6">
+    <div class="flex items-start justify-between border-b border-slate-200 pb-5">
+        <div>
+            <div class="text-xl font-extrabold text-indigo-600">EduPulse SaaS</div>
+            <div class="text-xs text-slate-500">Multi-Tenant Institute Management Platform</div>
+        </div>
+        <div class="text-right">
+            <div class="text-lg font-bold text-slate-900">{{ invoice.invoice_number }}</div>
+            <div class="text-xs text-slate-500">Date: {{ invoice.created_at|date:"d M Y" }}</div>
+            <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if invoice.payment_status == 'paid' %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+                {{ invoice.get_payment_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+        <div>
+            <div class="text-xs uppercase text-slate-400 font-semibold">Billed To</div>
+            <div class="font-bold text-slate-900 mt-1">{{ invoice.institute.name }} ({{ invoice.institute.code }})</div>
+            <div class="text-slate-600 text-xs">{{ invoice.institute.email }} &middot; {{ invoice.institute.phone }}</div>
+            {% if invoice.institute.city %}<div class="text-slate-500 text-xs">{{ invoice.institute.city }}</div>{% endif %}
+        </div>
+        <div class="sm:text-right">
+            <div class="text-xs uppercase text-slate-400 font-semibold">Subscription Period</div>
+            <div class="font-semibold text-slate-900 mt-1">{{ invoice.billing_period_start }} to {{ invoice.billing_period_end }}</div>
+            <div class="text-xs text-slate-500">Method: {{ invoice.get_payment_method_display }}</div>
+            {% if invoice.transaction_ref %}<div class="text-xs text-slate-500">Ref: {{ invoice.transaction_ref }}</div>{% endif %}
+        </div>
+    </div>
+
+    <table class="w-full text-sm border-t border-b border-slate-200">
+        <thead class="text-xs text-slate-500 bg-slate-50">
+            <tr>
+                <th class="text-left py-2.5 px-3">Description</th>
+                <th class="text-right py-2.5 px-3">Amount</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            <tr>
+                <td class="py-3 px-3 font-medium">{{ invoice.plan.name }} Monthly Base Subscription</td>
+                <td class="py-3 px-3 text-right">₹{{ invoice.plan_amount }}</td>
+            </tr>
+            {% for addon in invoice.addon_modules_snapshot %}
+            <tr>
+                <td class="py-2.5 px-3 text-slate-600">Add-on Module: {{ addon.name }}</td>
+                <td class="py-2.5 px-3 text-right">₹{{ addon.price }}</td>
+            </tr>
+            {% endfor %}
+            <tr>
+                <td class="py-2.5 px-3 text-slate-500">GST (18%)</td>
+                <td class="py-2.5 px-3 text-right">₹{{ invoice.gst_amount }}</td>
+            </tr>
+            <tr class="bg-slate-50 font-bold text-base">
+                <td class="py-3 px-3">Total Paid</td>
+                <td class="py-3 px-3 text-right">₹{{ invoice.total_amount }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="flex justify-between items-center pt-2 no-print">
+        <a href="{% url 'billing_overview' %}" class="text-sm text-slate-600 hover:underline">&larr; Back to Billing</a>
+        <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">
+            Print / Save PDF Invoice
+        </button>
+    </div>
+</div>
+{% endblock %}

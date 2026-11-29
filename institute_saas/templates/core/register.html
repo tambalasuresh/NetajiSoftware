@@ -1,0 +1,135 @@
+{% extends 'base_public.html' %}
+{% block title %}Register Your Institute — EduPulse SaaS{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-4 sm:py-6">
+    <!-- Compact Stepper -->
+    <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold mb-4">
+        <span class="px-3 py-1 rounded-full bg-indigo-600 text-white shadow-xs">1. Register Institute</span>
+        <span class="text-slate-300">&rarr;</span>
+        <span class="px-3 py-1 rounded-full bg-slate-200/80 text-slate-600">2. Pick Needs &amp; Sub-Fields</span>
+        <span class="text-slate-300">&rarr;</span>
+        <span class="px-3 py-1 rounded-full bg-slate-200/80 text-slate-600">3. Start Trial / Monthly Plan</span>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid lg:grid-cols-12">
+        <!-- Left Guide Panel -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[11px] font-semibold">14-Day Free Trial &middot; No Card Needed</span>
+                <h1 class="text-xl sm:text-2xl font-bold mt-2.5">Set Up Your Institute in 3 Easy Steps</h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Upload your institute logo and get a branded, isolated workspace right after login.</p>
+
+                <div class="mt-4 space-y-2.5 text-xs">
+                    <div class="flex items-start gap-2.5 bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <span class="h-5 w-5 rounded-md bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">1</span>
+                        <div><strong>Register &amp; Upload Logo:</strong> Your institute branding appears across your dashboard &amp; receipts.</div>
+                    </div>
+                    <div class="flex items-start gap-2.5 bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <span class="h-5 w-5 rounded-md bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">2</span>
+                        <div><strong>Choose Your Needs:</strong> Pick modules + create custom sub-fields.</div>
+                    </div>
+                    <div class="flex items-start gap-2.5 bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <span class="h-5 w-5 rounded-md bg-indigo-500 text-white font-bold flex items-center justify-center flex-shrink-0">3</span>
+                        <div><strong>Launch Workspace:</strong> Start 14-day free trial or activate monthly plan.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-xs text-slate-300 border-t border-white/15 pt-3">
+                Already registered? <a href="{% url 'login' %}" class="text-white font-bold underline">Sign in here &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Right Registration Form -->
+        <div class="lg:col-span-7 p-5 sm:p-6">
+            <form method="post" enctype="multipart/form-data" class="space-y-3.5 saas-form">
+                {% csrf_token %}
+
+                <div class="grid sm:grid-cols-12 gap-3 items-center bg-slate-50/80 border border-slate-200/80 rounded-xl p-3">
+                    <div class="sm:col-span-8 flex items-center gap-3">
+                        <div id="logo-preview-box" class="h-12 w-12 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center overflow-hidden border border-indigo-200 flex-shrink-0 text-xs">
+                            <span id="logo-placeholder">LOGO</span>
+                            <img id="logo-preview-img" src="" alt="Preview" class="hidden h-full w-full object-cover" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <label for="id_logo" class="!mb-0.5">Institute Logo / Image (Optional)</label>
+                            <input type="file" name="logo" id="id_logo" accept="image/*,.svg" onchange="previewInstituteLogo(this)" class="block w-full text-xs text-slate-600 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                            {{ form.logo.errors }}
+                        </div>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="!mb-1">Plan</label>
+                        <select name="plan_slug" class="!py-1.5 text-xs font-semibold">
+                            {% for plan in plans %}
+                            <option value="{{ plan.slug }}" {% if selected_plan_slug == plan.slug %}selected{% endif %}>{{ plan.name }} (₹{{ plan.monthly_price|floatformat:0 }}/mo)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="id_institute_name">Institute Name *</label>
+                        {{ form.institute_name }}
+                        {{ form.institute_name.errors }}
+                    </div>
+                    <div>
+                        <label for="id_institute_type">Institute Type *</label>
+                        {{ form.institute_type }}
+                        {{ form.institute_type.errors }}
+                    </div>
+                    <div>
+                        <label for="id_owner_name">Owner Full Name *</label>
+                        {{ form.owner_name }}
+                        {{ form.owner_name.errors }}
+                    </div>
+                    <div>
+                        <label for="id_city">City</label>
+                        {{ form.city }}
+                        {{ form.city.errors }}
+                    </div>
+                    <div>
+                        <label for="id_email">Email (Login ID) *</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+                    <div>
+                        <label for="id_phone">Phone / WhatsApp *</label>
+                        {{ form.phone }}
+                        {{ form.phone.errors }}
+                    </div>
+                </div>
+
+                <div>
+                    <label for="id_password">Create Password *</label>
+                    {{ form.password }}
+                    {{ form.password.errors }}
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+                    Create Institute &amp; Pick Needs &rarr;
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function previewInstituteLogo(input) {
+    const img = document.getElementById('logo-preview-img');
+    const ph = document.getElementById('logo-placeholder');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+            ph.classList.add('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+    }
+}
+</script>
+{% endblock %}

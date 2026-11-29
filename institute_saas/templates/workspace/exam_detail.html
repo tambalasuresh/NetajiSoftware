@@ -1,0 +1,576 @@
+{% extends 'base_app.html' %}
+{% block page_title %}{{ exam.title }} — Exam Console{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Exam Header -->
+    <div class="ui-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold font-mono">{{ exam.exam_code }}</span>
+                <span class="text-xs text-slate-500">{{ exam.course.name|default:"All Courses" }} &middot; {{ exam.batch.name|default:"All Batches" }} &middot; {{ exam.exam_date }}</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 mt-1">{{ exam.title }}</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'exams_list' %}" class="btn-ghost">&larr; All Exams</a>
+            <form method="post" class="inline-flex items-center gap-1.5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_status" />
+                <input type="hidden" name="tab" value="{{ active_tab }}" />
+                {% if active_paper %}<input type="hidden" name="paper_id" value="{{ active_paper.id }}" />{% endif %}
+                <select name="status" onchange="this.form.submit()" class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold bg-slate-50">
+                    {% for val, lbl in status_choices %}
+                    <option value="{{ val }}" {% if exam.status == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <button type="button" onclick="openDrawer('paper-drawer')" class="btn-primary">+ Add Subject Paper</button>
+        </div>
+    </div>
+
+    <!-- Subject Papers Selector + Mode Switcher -->
+    <div class="ui-card p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Subjects:</span>
+            {% for p in papers %}
+            <a href="?paper={{ p.id }}&tab={{ active_tab }}" class="px-3 py-1.5 rounded-xl border font-semibold transition {% if active_paper and p.id == active_paper.id %}bg-indigo-600 text-white border-indigo-600 shadow-xs{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-400{% endif %}">
+                {{ p.subject.name }} <span class="opacity-75">({{ p.max_marks|floatformat:0 }})</span>
+            </a>
+            {% empty %}
+            <span class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-xl">No subject papers yet &rarr; click <strong>+ Add Subject Paper</strong>.</span>
+            {% endfor %}
+        </div>
+
+        {% if papers %}
+        <div class="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold gap-1 w-full md:w-auto flex-shrink-0">
+            <a href="?paper={{ active_paper.id }}&tab=marks" class="text-center px-2.5 sm:px-3 py-1.5 rounded-lg transition {% if active_tab == 'marks' %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Marks Entry
+            </a>
+            <a href="?paper={{ active_paper.id }}&tab=questions" class="text-center px-2.5 sm:px-3 py-1.5 rounded-lg transition {% if active_tab == 'questions' %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Question Paper ({{ paper_questions|length }})
+            </a>
+            <a href="?paper={{ active_paper.id }}&tab=submissions" class="text-center px-2.5 sm:px-3 py-1.5 rounded-lg transition {% if active_tab == 'submissions' %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Submissions ({{ paper_attempts|length }})
+            </a>
+            <a href="?paper={{ active_paper.id }}&tab=scoreboard" class="text-center px-2.5 sm:px-3 py-1.5 rounded-lg transition {% if active_tab == 'scoreboard' %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Results &amp; Cards
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if active_paper and active_tab == 'marks' %}
+    <!-- Tab 1: Subject-Wise Student Marks Entry -->
+    <form method="post" class="ui-card overflow-hidden">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_marks" />
+        <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+
+        <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-slate-900 text-sm">{{ active_paper.subject.name }} — Student Marks</h3>
+                    {% if active_paper.is_online_enabled and paper_questions %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Online CBT Auto-Sync On</span>
+                    {% endif %}
+                </div>
+                <p class="text-xs text-slate-500">Max Marks: <strong>{{ active_paper.max_marks }}</strong> &middot; Passing: <strong>{{ active_paper.passing_marks }}</strong> &middot; Date: {{ active_paper.paper_date }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+                {% if paper_attempts %}
+                <a href="?paper={{ active_paper.id }}&tab=submissions" class="btn-ghost text-xs">View {{ paper_attempts|length }} Online Submission(s)</a>
+                {% endif %}
+                <button type="submit" class="btn-primary">Save {{ active_paper.subject.name }} Marks</button>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-white border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-2.5 px-4">Student</th>
+                        <th class="text-left py-2.5 px-4">Marks (out of {{ active_paper.max_marks|floatformat:0 }})</th>
+                        <th class="text-left py-2.5 px-4">Absent</th>
+                        <th class="text-left py-2.5 px-4">Grade / Result</th>
+                        <th class="text-left py-2.5 px-4">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in marks_rows %}
+                    <tr class="hover:bg-slate-50/60">
+                        <td class="py-2.5 px-4">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-semibold text-slate-900">{{ row.student.full_name }}</span>
+                                {% if row.attempt %}
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if row.attempt.status == 'evaluated' %}bg-indigo-50 text-indigo-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                                        {% if row.attempt.status == 'evaluated' %}Auto from CBT{% else %}Pending Review{% endif %}
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <div class="text-xs text-slate-500">{{ row.student.student_id }}{% if row.attempt %} &middot; <a href="?paper={{ active_paper.id }}&tab=submissions" class="text-indigo-600 hover:underline font-medium">Review Sheet</a>{% endif %}</div>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <input type="number" step="0.01" min="0" max="{{ active_paper.max_marks }}" name="marks_{{ row.student.id }}" value="{% if row.result %}{{ row.result.marks_obtained }}{% endif %}" placeholder="0 - {{ active_paper.max_marks|floatformat:0 }}" class="w-28 border border-slate-200 rounded-xl px-3 py-1.5 text-sm tabular-nums bg-slate-50 focus:bg-white focus:outline-none focus:border-indigo-500" />
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="absent_{{ row.student.id }}" {% if row.result and row.result.is_absent %}checked{% endif %} class="h-4 w-4 accent-rose-600 rounded" />
+                                <span>Absent</span>
+                            </label>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            {% if row.result %}
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {% if row.result.is_passed %}bg-emerald-50 text-emerald-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                                {{ row.result.grade }} &middot; {% if row.result.is_absent %}Absent{% elif row.result.is_passed %}Pass{% else %}Fail{% endif %}
+                            </span>
+                            {% else %}
+                            <span class="text-xs text-slate-400">Not graded</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <input type="text" name="remarks_{{ row.student.id }}" value="{{ row.result.remarks|default:'' }}" placeholder="Optional note" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="py-8 text-center text-slate-500 text-sm">No active students match this exam's course/batch.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    {% elif active_paper and active_tab == 'questions' %}
+    <!-- Tab 2: Question Paper Builder -->
+    <div class="space-y-4">
+        <div class="ui-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">{{ active_paper.subject.name }} Question Paper</span>
+                <span class="text-slate-600">Questions: <strong>{{ paper_questions|length }}</strong></span>
+                <span class="text-slate-600">Paper Marks Total: <strong class="tabular-nums">{{ active_paper.question_total_marks|floatformat:0 }} / {{ active_paper.max_marks|floatformat:0 }}</strong></span>
+                <span class="text-slate-600">Duration: <strong>{{ active_paper.duration_minutes }} mins</strong></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openDrawer('paper-meta-drawer')" class="btn-ghost">Timing &amp; Instructions</button>
+                <a href="{% url 'exam_question_paper_print' exam.id active_paper.id %}" class="btn-dark">Print Paper</a>
+                <a href="{% url 'exam_question_paper_print' exam.id active_paper.id %}?key=1" class="btn-ghost">Answer Key</a>
+                <button type="button" onclick="openDrawer('question-drawer')" class="btn-primary">+ Add Question</button>
+            </div>
+        </div>
+
+        <!-- Online CBT Exam Sharing & Toggle Bar -->
+        <div class="ui-card p-4 bg-gradient-to-r from-slate-50 via-white to-indigo-50/40 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <span class="h-10 w-10 rounded-xl {% if active_paper.is_online_enabled %}bg-emerald-50 text-emerald-600 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %} flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </span>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-slate-900 text-xs sm:text-sm">Student Online Exam (CBT Mode)</span>
+                        {% if active_paper.is_online_enabled %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Live for Students</span>
+                        {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Online Disabled</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5 break-words">
+                        Share Portal: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold break-all">/online-exam/{{ active_institute.code }}/</code>
+                        &middot; Direct Paper: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold break-all">/online-exam/{{ active_institute.code }}/attempt/{{ active_paper.id }}/</code>
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="copyOnlineExamLink('{{ request.scheme }}://{{ request.get_host }}{% url 'online_exam_portal' active_institute.code %}', this)" class="btn-ghost">Copy Student Link</button>
+                <a href="{% url 'online_exam_portal' active_institute.code %}" target="_blank" class="btn-ghost">Open Exam Hall &rarr;</a>
+                <form method="post" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_online" />
+                    <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+                    <button type="submit" class="{% if active_paper.is_online_enabled %}btn-dark{% else %}btn-primary{% endif %}">
+                        {% if active_paper.is_online_enabled %}Disable Online{% else %}Enable Online{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="ui-card divide-y divide-slate-100">
+            {% for q in paper_questions %}
+            <div class="p-4 flex items-start justify-between gap-4 hover:bg-slate-50/50 transition">
+                <div class="space-y-1.5 flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold">Q{{ q.question_number }}</span>
+                        {% if q.section_title %}<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">{{ q.section_title }}</span>{% endif %}
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">{{ q.get_question_type_display }}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold tabular-nums">{{ q.marks|floatformat:0 }} mark(s)</span>
+                    </div>
+                    <p class="text-sm font-medium text-slate-900">{{ q.question_text }}</p>
+                    {% if q.question_type == 'mcq' %}
+                    <div class="grid sm:grid-cols-2 gap-1.5 pt-1 text-xs text-slate-600">
+                        {% if q.option_a %}<div><strong>A)</strong> {{ q.option_a }}</div>{% endif %}
+                        {% if q.option_b %}<div><strong>B)</strong> {{ q.option_b }}</div>{% endif %}
+                        {% if q.option_c %}<div><strong>C)</strong> {{ q.option_c }}</div>{% endif %}
+                        {% if q.option_d %}<div><strong>D)</strong> {{ q.option_d }}</div>{% endif %}
+                    </div>
+                    {% endif %}
+                    {% if q.correct_answer %}
+                    <div class="text-[11px] text-emerald-700 font-semibold pt-0.5">Answer Key: {{ q.correct_answer }}</div>
+                    {% endif %}
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_question" />
+                    <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+                    <input type="hidden" name="question_id" value="{{ q.id }}" />
+                    <button type="submit" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                </form>
+            </div>
+            {% empty %}
+            <div class="p-10 text-center text-sm text-slate-500">
+                No questions added yet for <strong>{{ active_paper.subject.name }}</strong>. Click <strong>+ Add Question</strong> above to build your printable question paper.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% elif active_paper and active_tab == 'submissions' %}
+    <!-- Tab: Student Online Exam Submissions & Teacher Evaluation -->
+    <div class="ui-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+            <div>
+                <div class="font-bold text-slate-900 text-sm">Online Exam Submissions &middot; {{ active_paper.subject.name }}</div>
+                <p class="text-[11px] text-slate-500">Objective MCQs &amp; True/False are auto-graded on submit and synced to Marks Entry. Review descriptive answers in the right drawer.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{% url 'online_exam_portal' active_institute.code %}" target="_blank" class="btn-ghost text-xs">Open Student Exam Hall &rarr;</a>
+            </div>
+        </div>
+
+        {% if paper_attempts %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-xs sm:text-sm">
+                <thead class="bg-slate-50 border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-bold">Student</th>
+                        <th class="px-4 py-3 text-center font-bold">Time Taken</th>
+                        <th class="px-4 py-3 text-center font-bold">Auto Score</th>
+                        <th class="px-4 py-3 text-center font-bold">Total Score</th>
+                        <th class="px-4 py-3 text-center font-bold">Status</th>
+                        <th class="px-4 py-3 text-right font-bold">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for att in paper_attempts %}
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-900">{{ att.student.full_name }}</div>
+                            <div class="text-[11px] text-slate-500 font-mono">{{ att.student.student_id }} &middot; {{ att.submitted_at|date:"d M, h:i A" }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-center text-slate-600 tabular-nums">{{ att.time_taken_display }}</td>
+                        <td class="px-4 py-3 text-center font-semibold text-slate-700 tabular-nums">{{ att.auto_score|floatformat:0 }}</td>
+                        <td class="px-4 py-3 text-center font-bold text-indigo-700 tabular-nums">{{ att.total_score|floatformat:0 }} / {{ active_paper.max_marks|floatformat:0 }}</td>
+                        <td class="px-4 py-3 text-center">
+                            {% if att.status == 'evaluated' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">{{ att.get_status_display }}</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">{{ att.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <a href="{% url 'online_exam_result' active_institute.code att.id %}" target="_blank" class="btn-ghost text-xs">View Sheet</a>
+                                <button type="button" onclick="openDrawer('grade-attempt-drawer-{{ att.id }}')" class="btn-primary text-xs">
+                                    {% if att.status == 'evaluated' %}Review{% else %}Grade Answers{% endif %}
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-8 text-center">
+            <div class="font-semibold text-slate-700 text-sm">No student online submissions yet for {{ active_paper.subject.name }}.</div>
+            <p class="text-xs text-slate-500 mt-1">Share <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">/online-exam/{{ active_institute.code }}/</code> with students so they can verify and start their test.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% for att in paper_attempts %}
+    <!-- Right-Side Drawer: Review & Grade Attempt #{{ att.id }} -->
+    <div id="grade-attempt-drawer-{{ att.id }}" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex justify-end no-print" onclick="if(event.target===this) closeDrawer('grade-attempt-drawer-{{ att.id }}')">
+        <div class="drawer-panel bg-white w-full max-w-xl h-full shadow-2xl border-l border-slate-200 flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">Review Submission &middot; {{ att.student.full_name }}</h3>
+                    <p class="text-xs text-slate-500">{{ active_paper.subject.name }} &middot; Current Total: {{ att.total_score|floatformat:0 }} / {{ active_paper.max_marks|floatformat:0 }}</p>
+                </div>
+                <button type="button" onclick="closeDrawer('grade-attempt-drawer-{{ att.id }}')" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form method="post" class="flex-1 overflow-y-auto p-5 space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="grade_attempt" />
+                <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+                <input type="hidden" name="attempt_id" value="{{ att.id }}" />
+
+                {% for ans in att.answers.all %}
+                <div class="p-3.5 rounded-xl border {% if ans.question.is_objective %}border-slate-200 bg-slate-50/60{% else %}border-indigo-200 bg-indigo-50/30{% endif %} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="text-xs font-bold text-slate-900">Q{{ ans.question.question_number }}. {{ ans.question.question_text }}</div>
+                        <span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-600 flex-shrink-0">Max {{ ans.question.marks|floatformat:0 }}m</span>
+                    </div>
+                    <div class="text-xs text-slate-700 bg-white rounded-lg border border-slate-200 p-2.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Student Answer</span>
+                        {{ ans.selected_answer|default:"(Not answered)"|linebreaksbr }}
+                    </div>
+                    {% if ans.question.correct_answer %}
+                    <div class="text-[11px] text-emerald-700 font-medium">Reference / Key: {{ ans.question.correct_answer }}</div>
+                    {% endif %}
+                    <div class="flex items-center justify-between gap-3 pt-1">
+                        {% if ans.question.is_objective %}
+                            <span class="text-[11px] font-semibold {% if ans.marks_awarded > 0 %}text-emerald-700{% else %}text-slate-500{% endif %}">Auto-graded: {{ ans.marks_awarded|floatformat:2 }} marks</span>
+                        {% else %}
+                            <label for="ans_marks_{{ ans.id }}" class="text-xs font-semibold text-indigo-800">Award Marks (0 – {{ ans.question.marks|floatformat:0 }}):</label>
+                            <input id="ans_marks_{{ ans.id }}" type="number" step="0.5" min="0" max="{{ ans.question.marks }}" name="ans_marks_{{ ans.id }}" value="{% if ans.is_graded %}{{ ans.marks_awarded }}{% else %}0{% endif %}" class="w-24 border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:border-indigo-500" />
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeDrawer('grade-attempt-drawer-{{ att.id }}')" class="btn-ghost">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Evaluation &amp; Sync Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% elif papers and active_tab == 'scoreboard' %}
+    <!-- Tab 3: Consolidated Student-Wise Scoreboard -->
+    <div class="ui-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-sm">Student-Wise Consolidated Result Sheet</h3>
+                <p class="text-xs text-slate-500">Totals, overall grade, and printable subject-wise report cards.</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[700px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-2.5 px-4">Student</th>
+                        {% for p in papers %}
+                        <th class="text-center py-2.5 px-3">{{ p.subject.name }}</th>
+                        {% endfor %}
+                        <th class="text-right py-2.5 px-4">Total</th>
+                        <th class="text-center py-2.5 px-3">% / Grade</th>
+                        <th class="text-right py-2.5 px-4">Report Card</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in scoreboard %}
+                    <tr class="hover:bg-slate-50/60">
+                        <td class="py-2.5 px-4">
+                            <div class="font-semibold text-slate-900">{{ row.student.full_name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ row.student.student_id }}</div>
+                        </td>
+                        {% for cell in row.paper_cells %}
+                        <td class="py-2.5 px-3 text-center text-xs tabular-nums">
+                            {% if cell %}
+                                {% if cell.is_absent %}<span class="text-rose-600 font-semibold">AB</span>{% else %}<span class="font-semibold {% if cell.is_passed %}text-slate-900{% else %}text-rose-600{% endif %}">{{ cell.marks_obtained|floatformat:0 }}</span>{% endif %}
+                            {% else %}
+                                <span class="text-slate-300">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                        <td class="py-2.5 px-4 text-right font-bold text-slate-900 tabular-nums text-xs">
+                            {% if row.has_marks %}{{ row.total_obtained|floatformat:0 }} / {{ row.total_max|floatformat:0 }}{% else %}—{% endif %}
+                        </td>
+                        <td class="py-2.5 px-3 text-center text-xs">
+                            {% if row.has_marks %}
+                            <span class="px-2 py-0.5 rounded-full font-semibold {% if row.all_passed %}bg-emerald-50 text-emerald-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                                {{ row.percentage }}% ({{ row.grade }})
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2.5 px-4 text-right">
+                            <a href="{% url 'exam_report_card' exam.id row.student.id %}" class="text-xs font-semibold text-indigo-600 hover:underline">Report Card &rarr;</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Right-Side Drawer: Add Subject Paper -->
+<div id="paper-drawer" data-drawer class="{% if not paper_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('paper-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md {% if not paper_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Add Subject Paper</h3>
+                <p class="text-xs text-indigo-200">Set duration, max marks, passing marks &amp; date.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('paper-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_paper" />
+            {{ paper_form.as_p }}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('paper-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">+ Add Subject Paper</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if active_paper %}
+<!-- Right-Side Drawer: Add Question to Question Paper -->
+<div id="question-drawer" data-drawer class="{% if not question_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('question-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not question_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base">Add Question ({{ active_paper.subject.name }})</h3>
+                <p class="text-xs text-indigo-200">MCQ, Short Answer, Long Answer, or True/False.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('question-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_question" />
+            <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div>
+                    <label>Section</label>
+                    {{ question_form.section_title }}
+                </div>
+                <div>
+                    <label>Type *</label>
+                    <select name="question_type" id="q-type-select" onchange="toggleMcqOptions(this.value)">
+                        <option value="mcq">Multiple Choice (MCQ)</option>
+                        <option value="short">Short Answer</option>
+                        <option value="long">Long / Descriptive</option>
+                        <option value="true_false">True / False</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Marks *</label>
+                    {{ question_form.marks }}
+                </div>
+            </div>
+            <div>
+                <label>Question Text *</label>
+                {{ question_form.question_text }}
+                {{ question_form.question_text.errors }}
+            </div>
+            <div id="mcq-options-box" class="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div><label>Option A</label>{{ question_form.option_a }}</div>
+                <div><label>Option B</label>{{ question_form.option_b }}</div>
+                <div><label>Option C</label>{{ question_form.option_c }}</div>
+                <div><label>Option D</label>{{ question_form.option_d }}</div>
+            </div>
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="!mb-0">Correct Answer / Key</label>
+                    <div id="mcq-quick-keys" class="flex items-center gap-1">
+                        <button type="button" onclick="pickCorrectKey('A')" class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">A</button>
+                        <button type="button" onclick="pickCorrectKey('B')" class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">B</button>
+                        <button type="button" onclick="pickCorrectKey('C')" class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">C</button>
+                        <button type="button" onclick="pickCorrectKey('D')" class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">D</button>
+                    </div>
+                    <div id="tf-quick-keys" class="hidden flex items-center gap-1">
+                        <button type="button" onclick="pickCorrectKey('True')" class="px-2.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">True</button>
+                        <button type="button" onclick="pickCorrectKey('False')" class="px-2.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-[11px] font-bold text-slate-700 cursor-pointer transition">False</button>
+                    </div>
+                </div>
+                {{ question_form.correct_answer }}
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('question-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">+ Save Question</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Timing & Instructions -->
+<div id="paper-meta-drawer" data-drawer class="hidden fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('paper-meta-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md translate-x-full">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold text-base">Paper Timing &amp; Instructions</h3>
+            <button type="button" onclick="closeDrawer('paper-meta-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_paper_meta" />
+            <input type="hidden" name="paper_id" value="{{ active_paper.id }}" />
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label>Max Marks</label>
+                    <input type="number" step="0.5" min="1" name="max_marks" value="{{ active_paper.max_marks|floatformat:0 }}" />
+                </div>
+                <div>
+                    <label>Passing Marks</label>
+                    <input type="number" step="0.5" min="0" name="passing_marks" value="{{ active_paper.passing_marks|floatformat:0 }}" />
+                </div>
+            </div>
+            <div>
+                <label>Duration (Minutes)</label>
+                <input type="number" min="5" name="duration_minutes" value="{{ active_paper.duration_minutes }}" />
+            </div>
+            <div>
+                <label>General Instructions (Shown on Printable Paper)</label>
+                <textarea name="instructions" rows="4">{{ active_paper.instructions }}</textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('paper-meta-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleMcqOptions(val) {
+    const box = document.getElementById('mcq-options-box');
+    const mcqKeys = document.getElementById('mcq-quick-keys');
+    const tfKeys = document.getElementById('tf-quick-keys');
+    if (box) box.classList.toggle('hidden', val !== 'mcq');
+    if (mcqKeys) mcqKeys.classList.toggle('hidden', val !== 'mcq');
+    if (tfKeys) tfKeys.classList.toggle('hidden', val !== 'true_false');
+}
+function pickCorrectKey(val) {
+    const inp = document.getElementById('id_correct_answer');
+    if (inp) {
+        inp.value = val;
+        inp.focus();
+    }
+}
+function copyOnlineExamLink(url, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            if (window.showToast) window.showToast('Student online exam link copied to clipboard.', 'success', 'Link Copied');
+            if (btn) {
+                const orig = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = orig; }, 1600);
+            }
+        });
+    } else {
+        window.prompt('Copy student online exam link:', url);
+    }
+}
+</script>
+{% endif %}
+{% endblock %}

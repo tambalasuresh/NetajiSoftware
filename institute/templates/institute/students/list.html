@@ -1,0 +1,139 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Student Registrations • Netaji Institute ERP{% endblock %}
+{% block page_title %}Student Registration &amp; Admissions{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">{{ summary.active }} active &bull; {{ summary.pending }} pending &bull; {{ summary.left }} left &bull; {{ summary.total }} total</p>
+{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'student_create' %}" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 sm:text-sm">
+    + Register Student
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- Status Pills -->
+  <div class="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
+    <a href="{% url 'student_list' %}" class="rounded-full px-3 py-1.5 {% if not selected_status %}bg-slate-900 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">All ({{ summary.total }})</a>
+    <a href="?status=active" class="rounded-full px-3 py-1.5 {% if selected_status == 'active' %}bg-emerald-600 text-white{% else %}bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50{% endif %}">Active ({{ summary.active }})</a>
+    <a href="?status=pending" class="rounded-full px-3 py-1.5 {% if selected_status == 'pending' %}bg-amber-500 text-white{% else %}bg-white border border-slate-200 text-amber-700 hover:bg-amber-50{% endif %}">Pending ({{ summary.pending }})</a>
+    <a href="?status=left" class="rounded-full px-3 py-1.5 {% if selected_status == 'left' %}bg-rose-600 text-white{% else %}bg-white border border-slate-200 text-rose-700 hover:bg-rose-50{% endif %}">Left ({{ summary.left }})</a>
+  </div>
+
+  <!-- Filter Bar -->
+  <form method="get" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div class="lg:col-span-2">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search Reg No, name, phone, or parent..."
+               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none">
+      </div>
+      <div>
+        <select name="course" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Courses</option>
+          {% for c in courses %}
+            <option value="{{ c.pk }}" {% if selected_course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }} ({{ c.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <select name="batch" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Batches</option>
+          {% for b in batches %}
+            <option value="{{ b.pk }}" {% if selected_batch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.course.code }} &bull; {{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <select name="status" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Statuses</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+          <option value="left" {% if selected_status == 'left' %}selected{% endif %}>Left</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Filter</button>
+        {% if q or selected_course or selected_batch or selected_status %}
+          <a href="{% url 'student_list' %}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Students Table -->
+  <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3.5">Student &amp; ID</th>
+            <th class="px-5 py-3.5">Contact / Guardian</th>
+            <th class="px-5 py-3.5">Course &amp; Batch</th>
+            <th class="px-5 py-3.5 text-right">Admission / Monthly</th>
+            <th class="px-5 py-3.5">Status</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for st in students %}
+            <tr class="transition hover:bg-slate-50/70">
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  {% if st.photo %}
+                    <img src="{{ st.photo.url }}" alt="{{ st.full_name }}" class="h-10 w-10 rounded-full object-cover ring-1 ring-slate-200">
+                  {% else %}
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-600">{{ st.full_name|slice:":1" }}</div>
+                  {% endif %}
+                  <div>
+                    <a href="{% url 'student_detail' st.pk %}" class="font-bold text-slate-900 hover:text-indigo-600">{{ st.full_name }}</a>
+                    <div class="text-xs font-medium text-indigo-600">{{ st.reg_no }} &bull; {{ st.admission_date|date:"d M Y" }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-5 py-3.5">
+                <div class="font-medium text-slate-800">{{ st.phone }}</div>
+                {% if st.parent_name %}
+                  <div class="text-xs text-slate-500">Parent: {{ st.parent_name }} ({{ st.parent_phone|default:"-" }})</div>
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5">
+                <span class="inline-flex rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{{ st.course.code }}</span>
+                {% if st.batch %}
+                  <span class="ml-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{{ st.batch.name }}</span>
+                {% endif %}
+                <div class="mt-0.5 text-xs text-slate-500">{{ st.batch_timing|default:st.course.name }}</div>
+              </td>
+              <td class="px-5 py-3.5 text-right tabular-nums">
+                <div class="font-bold text-slate-900">₹{{ st.monthly_fee|floatformat:0|intcomma }}/mo</div>
+                <div class="text-xs text-slate-500">Reg: ₹{{ st.admission_fee|floatformat:0|intcomma }}</div>
+              </td>
+              <td class="px-5 py-3.5">
+                {% if st.status == 'active' %}
+                  <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Active</span>
+                {% elif st.status == 'pending' %}
+                  <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Pending</span>
+                {% else %}
+                  <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Left</span>
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <div class="inline-flex items-center gap-2">
+                  <a href="{% url 'student_detail' st.pk %}" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">View</a>
+                  <a href="{% url 'student_edit' st.pk %}" class="rounded-lg border border-indigo-200 bg-indigo-50/50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">
+                No students match your filter. <a href="{% url 'student_create' %}" class="font-semibold text-indigo-600 hover:underline">Register a student</a>.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

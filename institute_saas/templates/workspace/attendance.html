@@ -1,0 +1,72 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Daily Student Attendance{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <form method="get" class="ui-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="h-9 w-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="date" name="date" min="{{ today_iso }}" value="{{ selected_date|date:'Y-m-d' }}" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-slate-50" />
+                <select name="batch" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-slate-50">
+                    <option value="">All Batches</option>
+                    {% for b in batches %}
+                    <option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn-dark">Load Sheet</button>
+            </div>
+        </div>
+        <span class="text-xs text-slate-500 font-medium">{{ rows|length }} active student(s)</span>
+    </form>
+
+    <form method="post" class="ui-card overflow-hidden">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}" />
+        <input type="hidden" name="batch" value="{{ batch_id }}" />
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-3 px-4">Student</th>
+                        <th class="text-left py-3 px-4">Course / Batch</th>
+                        <th class="text-left py-3 px-4">Attendance</th>
+                        <th class="text-left py-3 px-4">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in rows %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900">{{ r.student.full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ r.student.student_id }}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">{{ r.student.course.name|default:"—" }} / {{ r.student.batch.name|default:"—" }}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex gap-3 text-xs font-semibold">
+                                {% with current=r.record.status|default:'present' %}
+                                <label class="inline-flex items-center gap-1 text-emerald-700 cursor-pointer"><input type="radio" name="status_{{ r.student.id }}" value="present" {% if current == 'present' %}checked{% endif %} class="accent-emerald-600" /> Present</label>
+                                <label class="inline-flex items-center gap-1 text-rose-700 cursor-pointer"><input type="radio" name="status_{{ r.student.id }}" value="absent" {% if current == 'absent' %}checked{% endif %} class="accent-rose-600" /> Absent</label>
+                                <label class="inline-flex items-center gap-1 text-amber-700 cursor-pointer"><input type="radio" name="status_{{ r.student.id }}" value="late" {% if current == 'late' %}checked{% endif %} class="accent-amber-600" /> Late</label>
+                                {% endwith %}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <input type="text" name="remarks_{{ r.student.id }}" value="{{ r.record.remarks|default:'' }}" placeholder="Optional note" class="border border-slate-200 rounded-lg px-2.5 py-1 text-xs w-full bg-slate-50 focus:bg-white" />
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="py-10 text-center text-slate-500">No active students match this filter.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if rows %}
+        <div class="p-4 border-t border-slate-200 flex justify-end bg-slate-50/50">
+            <button type="submit" class="btn-primary">Save Attendance</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

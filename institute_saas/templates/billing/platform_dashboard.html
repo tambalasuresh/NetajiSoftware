@@ -1,0 +1,107 @@
+{% extends 'base_public.html' %}
+{% block title %}SaaS Platform Operator Console — EduPulse{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">SaaS Platform Operator Console</h1>
+            <p class="text-sm text-slate-500">Monitor all subscribed institutes, monthly recurring revenue (MRR), and payment approvals.</p>
+        </div>
+        <a href="/admin/" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Django Admin &rarr;</a>
+    </div>
+
+    <!-- Metrics -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs text-slate-500 font-semibold">Registered Institutes</div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-1">{{ metrics.total_institutes }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs text-slate-500 font-semibold">Active Paid / Trial</div>
+            <div class="text-3xl font-extrabold text-indigo-600 mt-1">{{ metrics.active_count }} <span class="text-sm font-medium text-slate-400">/ {{ metrics.trial_count }} trial</span></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs text-slate-500 font-semibold">Active MRR (Excl. GST)</div>
+            <div class="text-3xl font-extrabold text-emerald-600 mt-1">₹{{ metrics.mrr|floatformat:0 }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs text-slate-500 font-semibold">Total Collected Revenue</div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-1">₹{{ metrics.total_revenue|floatformat:0 }}</div>
+        </div>
+    </div>
+
+    <!-- Pending Approvals -->
+    {% if pending_invoices %}
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+        <h2 class="font-bold text-amber-900 mb-3">Pending Bank Transfer Approvals ({{ pending_invoices|length }})</h2>
+        <div class="space-y-2">
+            {% for inv in pending_invoices %}
+            <div class="bg-white rounded-xl border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                <div>
+                    <div class="font-bold text-slate-900">{{ inv.invoice_number }} &middot; {{ inv.institute.name }} ({{ inv.plan.name }})</div>
+                    <div class="text-xs text-slate-500">Amount: <strong>₹{{ inv.total_amount }}</strong> &middot; Ref: {{ inv.transaction_ref|default:"N/A" }}</div>
+                </div>
+                <form method="post" action="{% url 'platform_invoice_action' inv.id %}" class="flex gap-2">
+                    {% csrf_token %}
+                    <button name="decision" value="approve" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve &amp; Activate 30d</button>
+                    <button name="decision" value="reject" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Reject</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- All Institutes -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <h2 class="font-bold text-slate-900 mb-4">All Subscribed Institutes</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[720px] text-sm">
+                <thead class="text-xs text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-2">Institute</th>
+                        <th class="text-left py-2">Owner</th>
+                        <th class="text-left py-2">Plan</th>
+                        <th class="text-left py-2">Sub Status</th>
+                        <th class="text-left py-2">Account</th>
+                        <th class="text-right py-2">Operator Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for inst in institutes %}
+                    <tr>
+                        <td class="py-3">
+                            <div class="font-semibold text-slate-900">{{ inst.name }}</div>
+                            <div class="text-xs text-slate-500">{{ inst.code }} &middot; {{ inst.city|default:"—" }}</div>
+                        </td>
+                        <td class="py-3 text-xs">
+                            <div>{{ inst.owner.get_full_name|default:inst.owner.username }}</div>
+                            <div class="text-slate-500">{{ inst.email }}</div>
+                        </td>
+                        <td class="py-3 font-medium">{{ inst.subscription.plan.name }}</td>
+                        <td class="py-3">
+                            {% with st=inst.subscription.effective_status %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if st == 'active' %}bg-emerald-50 text-emerald-700{% elif st == 'trial' %}bg-indigo-50 text-indigo-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                                {{ st|title }} ({{ inst.subscription.days_remaining }}d)
+                            </span>
+                            {% endwith %}
+                        </td>
+                        <td class="py-3 text-xs">
+                            {% if inst.is_active %}<span class="text-emerald-700 font-semibold">Active</span>{% else %}<span class="text-rose-600 font-semibold">Suspended</span>{% endif %}
+                        </td>
+                        <td class="py-3 text-right">
+                            <form method="post" action="{% url 'platform_institute_action' inst.id %}" class="inline-flex gap-1.5">
+                                {% csrf_token %}
+                                <button name="action" value="extend_trial" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-slate-50">+7d Trial</button>
+                                <button name="action" value="grant_month" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">+30d Active</button>
+                                <button name="action" value="toggle_active" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-slate-50">{% if inst.is_active %}Suspend{% else %}Activate{% endif %}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

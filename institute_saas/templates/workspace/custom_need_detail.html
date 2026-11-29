@@ -1,0 +1,121 @@
+{% extends 'base_app.html' %}
+{% load workspace_extras %}
+{% block page_title %}{{ need.name }}{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <div class="ui-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <span class="text-[11px] font-semibold text-indigo-600 uppercase">{{ need.get_category_display }}</span>
+            <h2 class="text-lg font-bold text-slate-900">{{ need.name }}</h2>
+            {% if need.description %}<p class="text-xs text-slate-500">{{ need.description }}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'custom_needs_list' %}" class="btn-ghost">&larr; All Needs</a>
+            <a href="{% url 'custom_need_fields' need.id %}" class="btn-ghost border-indigo-200 text-indigo-700 bg-indigo-50/50">Configure Sub-Fields ({{ subfields|length }})</a>
+            <button type="button" onclick="openDrawer('entry-drawer')" class="btn-primary">+ Add Item</button>
+        </div>
+    </div>
+
+    <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[600px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-3 px-4">Title</th>
+                        {% for field in subfields %}
+                        <th class="text-left py-3 px-4">{{ field.label }}</th>
+                        {% endfor %}
+                        <th class="text-left py-3 px-4">Status</th>
+                        <th class="text-right py-3 px-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for entry in entries %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ entry.title }}</td>
+                        {% for field in subfields %}
+                        <td class="py-3 px-4 text-xs text-slate-600">{{ entry.data|get_item:field.key|default:"—" }}</td>
+                        {% endfor %}
+                        <td class="py-3 px-4">
+                            <form method="post" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_status" />
+                                <input type="hidden" name="entry_id" value="{{ entry.id }}" />
+                                <select name="status" onchange="this.form.submit()" class="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white">
+                                    {% for val, lbl in status_choices %}
+                                    <option value="{{ val }}" {% if entry.status == val %}selected{% endif %}>{{ lbl }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                            <form method="post" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_entry" />
+                                <input type="hidden" name="entry_id" value="{{ entry.id }}" />
+                                <button class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="12" class="py-10 text-center text-slate-500 text-sm">No entries yet. Click <strong>+ Add Item</strong> above to add your first entry.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Add Entry -->
+<div id="entry-drawer" data-drawer class="hidden fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('entry-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg translate-x-full">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold">Add Item to {{ need.name }}</h3>
+            <button type="button" onclick="closeDrawer('entry-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_entry" />
+            <div>
+                <label>Title / Name *</label>
+                <input type="text" name="title" required placeholder="Enter title" />
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                {% for sf in subfields %}
+                <div>
+                    <label>{{ sf.label }}{% if sf.is_required %} <span class="text-rose-600">*</span>{% endif %}</label>
+                    {% if sf.field_type == 'select' %}
+                        <select name="field_{{ sf.key }}" {% if sf.is_required %}required{% endif %}>
+                            <option value="">-- Select {{ sf.label }} --</option>
+                            {% for opt in sf.options_list %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                    {% elif sf.field_type == 'boolean' %}
+                        <label class="inline-flex items-center gap-2 font-normal text-sm text-slate-700 cursor-pointer pt-1">
+                            <input type="checkbox" name="field_{{ sf.key }}" class="h-4 w-4 text-indigo-600 rounded" />
+                            <span>Yes / Enabled</span>
+                        </label>
+                    {% else %}
+                        <input type="{% if sf.field_type == 'date' %}date{% elif sf.field_type == 'number' %}number{% elif sf.field_type == 'email' %}email{% else %}text{% endif %}" {% if sf.field_type == 'date' %}min="{{ today_iso }}"{% endif %} {% if sf.field_type == 'number' %}step="any"{% endif %} name="field_{{ sf.key }}" {% if sf.is_required %}required{% endif %} />
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div>
+                <label>Status</label>
+                <select name="status">
+                    {% for val, lbl in status_choices %}
+                    <option value="{{ val }}">{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('entry-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Add Entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

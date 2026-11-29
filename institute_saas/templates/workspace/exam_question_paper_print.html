@@ -1,0 +1,75 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Question Paper — {{ paper.subject.name }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 space-y-6">
+    <!-- Institute Header -->
+    <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+        <div class="flex items-center gap-3.5">
+            {% if active_institute.logo %}
+            <img src="{{ active_institute.logo.url }}" alt="{{ active_institute.name }}" class="h-12 w-12 rounded-xl object-cover border border-slate-200 flex-shrink-0" />
+            {% endif %}
+            <div>
+                <h1 class="text-xl font-extrabold text-slate-900 uppercase tracking-tight">{{ active_institute.name }}</h1>
+                <div class="text-xs text-slate-600">{{ exam.title }} ({{ exam.exam_code }}) &middot; {{ exam.course.name|default:"All Courses" }}</div>
+            </div>
+        </div>
+        <div class="text-right text-xs">
+            <div class="font-bold text-sm text-indigo-700">{{ paper.subject.name }}</div>
+            <div>Max Marks: <strong>{{ paper.max_marks|floatformat:0 }}</strong></div>
+            <div>Time: <strong>{{ paper.duration_minutes }} Mins</strong></div>
+            <div>Date: {{ paper.paper_date }}</div>
+        </div>
+    </div>
+
+    {% if paper.instructions %}
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700">
+        <strong>General Instructions:</strong> {{ paper.instructions }}
+    </div>
+    {% endif %}
+
+    <!-- Questions List -->
+    <div class="space-y-4">
+        {% for q in questions %}
+        <div class="pb-3 border-b border-slate-100">
+            <div class="flex items-start justify-between gap-4">
+                <div class="text-sm text-slate-900">
+                    <span class="font-bold mr-1">Q{{ q.question_number }}.</span>
+                    {% if q.section_title %}<span class="text-[11px] font-semibold text-slate-500 mr-1">[{{ q.section_title }}]</span>{% endif %}
+                    <span>{{ q.question_text }}</span>
+                </div>
+                <span class="text-xs font-bold text-slate-600 flex-shrink-0 tabular-nums">[{{ q.marks|floatformat:0 }}]</span>
+            </div>
+
+            {% if q.question_type == 'mcq' %}
+            <div class="grid sm:grid-cols-2 gap-1.5 pl-6 pt-2 text-xs text-slate-700">
+                {% if q.option_a %}<div><strong>(A)</strong> {{ q.option_a }}</div>{% endif %}
+                {% if q.option_b %}<div><strong>(B)</strong> {{ q.option_b }}</div>{% endif %}
+                {% if q.option_c %}<div><strong>(C)</strong> {{ q.option_c }}</div>{% endif %}
+                {% if q.option_d %}<div><strong>(D)</strong> {{ q.option_d }}</div>{% endif %}
+            </div>
+            {% elif q.question_type == 'true_false' %}
+            <div class="pl-6 pt-1.5 text-xs text-slate-600">( ) True &nbsp;&nbsp;&nbsp; ( ) False</div>
+            {% endif %}
+
+            {% if show_key and q.correct_answer %}
+            <div class="pl-6 pt-1.5 text-xs font-bold text-emerald-700">Answer: {{ q.correct_answer }}</div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-sm text-slate-500 text-center py-8">No questions added to this paper yet.</p>
+        {% endfor %}
+    </div>
+
+    <div class="flex flex-wrap justify-between items-center gap-2 pt-3 no-print">
+        <a href="{% url 'exam_detail' exam.id %}?paper={{ paper.id }}&tab=questions" class="btn-ghost">&larr; Back to Question Builder</a>
+        <div class="flex gap-2">
+            {% if show_key %}
+            <a href="{% url 'exam_question_paper_print' exam.id paper.id %}" class="btn-ghost">Hide Answer Key</a>
+            {% else %}
+            <a href="?key=1" class="btn-ghost">Show Answer Key</a>
+            {% endif %}
+            <button type="button" onclick="window.print()" class="btn-dark">Print Question Paper</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

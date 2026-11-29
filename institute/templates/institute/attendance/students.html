@@ -1,0 +1,230 @@
+{% extends "institute/base.html" %}
+
+{% block title %}Student Attendance • Netaji Institute ERP{% endblock %}
+{% block page_title %}Student Attendance{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">Batch-wise daily attendance, monthly reports, and instant parent absence notifications.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <a href="?tab=monthly&month={{ selected_month }}&course={{ selected_course }}&batch={{ selected_batch }}&export=csv"
+     class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    Export Monthly CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- Tabs + Filters -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="inline-flex rounded-xl bg-slate-100 p-1">
+        <a href="?tab=daily&date={{ selected_date|date:'Y-m-d' }}&course={{ selected_course }}&batch={{ selected_batch }}"
+           class="rounded-lg px-4 py-1.5 text-xs font-bold transition {% if tab == 'daily' %}bg-white text-indigo-600 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+          Daily Register
+        </a>
+        <a href="?tab=monthly&month={{ selected_month }}&course={{ selected_course }}&batch={{ selected_batch }}"
+           class="rounded-lg px-4 py-1.5 text-xs font-bold transition {% if tab == 'monthly' %}bg-white text-indigo-600 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+          Monthly Report
+        </a>
+      </div>
+
+      <form method="get" class="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        {% if tab == 'daily' %}
+          <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" onchange="this.form.submit()"
+                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+        {% else %}
+          <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+        {% endif %}
+
+        <select name="course" onchange="this.form.submit()"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Courses</option>
+          {% for c in courses %}
+            <option value="{{ c.pk }}" {% if selected_course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }} ({{ c.code }})</option>
+          {% endfor %}
+        </select>
+
+        <select name="batch" onchange="this.form.submit()"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Batches</option>
+          {% for b in batches %}
+            <option value="{{ b.pk }}" {% if selected_batch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.course.code }} &bull; {{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+
+  {% if tab == 'daily' %}
+    <!-- Summary Strip -->
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-emerald-700">Present</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-emerald-900">{{ counts.present }}</div>
+      </div>
+      <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-rose-700">Absent</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-rose-900">{{ counts.absent }}</div>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-amber-700">Late</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-amber-900">{{ counts.late }}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div class="text-xs font-semibold text-slate-500">Unmarked</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{{ counts.unmarked }}</div>
+      </div>
+    </div>
+
+    <form method="post" class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+      <input type="hidden" name="course" value="{{ selected_course }}">
+      <input type="hidden" name="batch" value="{{ selected_batch }}">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+        <div class="text-xs font-semibold text-slate-600">
+          Attendance Sheet &mdash; <span class="text-slate-900">{{ selected_date|date:"D, d M Y" }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="markAllStudentStatus('present')" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Mark All Present</button>
+          <button type="button" onclick="markAllStudentStatus('absent')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">Mark All Absent</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700">Save Attendance</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-white text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Student</th>
+              <th class="px-5 py-3">Batch</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3">Remarks</th>
+              <th class="px-5 py-3 text-right">Parent Alert</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in daily_rows %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">{{ row.student.full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ row.student.reg_no }}{% if not row.is_marked %} &bull; <span class="text-amber-600">Unsaved</span>{% endif %}</div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{{ row.student.course.code }}</span>
+                  {% if row.student.batch %}<div class="mt-0.5 text-xs text-slate-500">{{ row.student.batch.name }}</div>{% endif %}
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for key, label in row.student.attendances.model.STATUS_CHOICES %}
+                      <div class="att-pill relative">
+                        <input type="radio" id="stu_{{ row.student.id }}_{{ key }}" name="status_{{ row.student.id }}" value="{{ key }}"
+                               class="stu-status-radio" data-status="{{ key }}" {% if row.status == key %}checked{% endif %}>
+                        <label for="stu_{{ row.student.id }}_{{ key }}" class="pill-{{ key }} inline-block rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                          {{ label }}
+                        </label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <input type="text" name="remarks_{{ row.student.id }}" value="{{ row.remarks }}" placeholder="Note..."
+                         class="w-full min-w-[140px] rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                  {% if row.att and row.att.status == 'absent' %}
+                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      {% if row.wa_url %}
+                        <a href="{{ row.wa_url }}" target="_blank" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
+                      {% endif %}
+                      {% if row.parent_notified %}
+                        <span class="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">Notified</span>
+                      {% else %}
+                        <button type="submit" formaction="{% url 'notify_parent_absence' row.att.pk %}" formmethod="post"
+                                class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                          Log Alert
+                        </button>
+                      {% endif %}
+                    </div>
+                  {% else %}
+                    <span class="text-xs text-slate-400">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No active students found in this batch.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if daily_rows %}
+        <div class="flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+          <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-indigo-700">Save Attendance</button>
+        </div>
+      {% endif %}
+    </form>
+  {% else %}
+    <!-- Monthly Report -->
+    <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+        <h2 class="text-sm font-bold text-slate-900">Monthly Attendance Report &mdash; {{ selected_month_label }}</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-white text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Student</th>
+              <th class="px-5 py-3">Course / Batch</th>
+              <th class="px-5 py-3 text-center">Present</th>
+              <th class="px-5 py-3 text-center">Late</th>
+              <th class="px-5 py-3 text-center">Absent</th>
+              <th class="px-5 py-3 text-center">Total Marked</th>
+              <th class="px-5 py-3 text-right">Attendance %</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in monthly_rows %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5">
+                  <a href="{% url 'student_detail' row.student.pk %}" class="font-bold text-slate-900 hover:text-indigo-600">{{ row.student.full_name }}</a>
+                  <div class="text-xs text-slate-500">{{ row.student.reg_no }}</div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{{ row.student.course.code }}</span>
+                  {% if row.student.batch %}<span class="ml-1 text-xs text-slate-500">{{ row.student.batch.name }}</span>{% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-emerald-600">{{ row.present }}</td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-amber-600">{{ row.late }}</td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-rose-600">{{ row.absent }}</td>
+                <td class="px-5 py-3.5 text-center font-semibold tabular-nums text-slate-700">{{ row.total_days }}</td>
+                <td class="px-5 py-3.5 text-right">
+                  <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums {% if row.pct >= 75 %}bg-emerald-50 text-emerald-700{% elif row.pct >= 50 %}bg-amber-50 text-amber-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                    {{ row.pct }}%
+                  </span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">No students found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+  <script>
+    function markAllStudentStatus(targetStatus) {
+      document.querySelectorAll('.stu-status-radio[data-status="' + targetStatus + '"]').forEach(function (radio) {
+        radio.checked = true;
+      });
+    }
+  </script>
+{% endblock %}

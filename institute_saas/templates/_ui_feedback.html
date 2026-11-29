@@ -1,0 +1,168 @@
+<!-- Top Page Progress Bar -->
+<div id="top-loader-bar" class="fixed top-0 left-0 right-0 h-0.5 bg-indigo-600 z-[80] scale-x-0 origin-left transition-transform duration-300 pointer-events-none no-print"></div>
+
+<!-- Toastify-Style Floating Notification Stack -->
+<div id="toast-container" aria-live="polite" class="fixed top-4 right-4 z-[70] flex flex-col gap-2.5 w-[calc(100%-2rem)] max-w-sm pointer-events-none no-print"></div>
+
+{% if messages %}
+<script id="django-messages-data" type="application/json">
+[
+{% for message in messages %}
+  {"text": "{{ message|escapejs }}", "tags": "{{ message.tags|default:'info'|escapejs }}"}{% if not forloop.last %},{% endif %}
+{% endfor %}
+]
+</script>
+{% endif %}
+
+<script>
+(function () {
+    const SPINNER_SVG = '<svg class="w-4 h-4 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>';
+
+    const STYLES = {
+        success: {
+            border: 'border-emerald-200/90',
+            bar: 'bg-emerald-500',
+            iconBg: 'bg-emerald-50 text-emerald-600',
+            title: 'Success',
+            icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+        },
+        error: {
+            border: 'border-rose-200/90',
+            bar: 'bg-rose-500',
+            iconBg: 'bg-rose-50 text-rose-600',
+            title: 'Action Needed',
+            icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.4 12.82A2 2 0 004.62 19.5h14.76a2 2 0 001.73-2.82l-7.4-12.82a2 2 0 00-3.42 0z"/></svg>'
+        },
+        warning: {
+            border: 'border-amber-200/90',
+            bar: 'bg-amber-500',
+            iconBg: 'bg-amber-50 text-amber-600',
+            title: 'Notice',
+            icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+        },
+        info: {
+            border: 'border-indigo-200/90',
+            bar: 'bg-indigo-600',
+            iconBg: 'bg-indigo-50 text-indigo-600',
+            title: 'Update',
+            icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+        }
+    };
+
+    window.showToast = function (text, tag, customTitle) {
+        const container = document.getElementById('toast-container');
+        if (!container || !text) return;
+
+        const key = (tag || 'info').includes('error') ? 'error'
+                  : (tag || '').includes('warning') ? 'warning'
+                  : (tag || '').includes('success') ? 'success'
+                  : 'info';
+        const cfg = STYLES[key];
+
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto relative overflow-hidden bg-white rounded-2xl border ' + cfg.border + ' shadow-xl p-3.5 pr-9 flex items-start gap-3 transform translate-x-full opacity-0 transition-all duration-300 ease-out';
+
+        toast.innerHTML =
+            '<span class="h-8 w-8 rounded-xl ' + cfg.iconBg + ' flex items-center justify-center flex-shrink-0 mt-0.5">' + cfg.icon + '</span>' +
+            '<div class="min-w-0 flex-1">' +
+                '<div class="text-xs font-bold text-slate-900">' + (customTitle || cfg.title) + '</div>' +
+                '<div class="text-xs text-slate-600 mt-0.5 leading-snug break-words"></div>' +
+            '</div>' +
+            '<button type="button" aria-label="Close" class="absolute top-2.5 right-2.5 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">&times;</button>' +
+            '<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-100"><div class="h-full ' + cfg.bar + ' transition-all ease-linear" style="width:100%;transition-duration:4500ms;"></div></div>';
+
+        toast.querySelector('.text-slate-600').textContent = text;
+        container.appendChild(toast);
+
+        const bar = toast.lastElementChild.firstElementChild;
+        const closeBtn = toast.querySelector('button');
+        let timer;
+
+        function dismiss() {
+            clearTimeout(timer);
+            toast.classList.add('translate-x-full', 'opacity-0');
+            setTimeout(() => toast.remove(), 260);
+        }
+
+        closeBtn.addEventListener('click', dismiss);
+
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            requestAnimationFrame(() => { bar.style.width = '0%'; });
+        });
+
+        timer = setTimeout(dismiss, 4600);
+        toast.addEventListener('mouseenter', () => { clearTimeout(timer); });
+        toast.addEventListener('mouseleave', () => { timer = setTimeout(dismiss, 2200); });
+    };
+
+    // Hydrate Django messages into Toastify notifications
+    const dataEl = document.getElementById('django-messages-data');
+    if (dataEl) {
+        try {
+            const list = JSON.parse(dataEl.textContent);
+            list.forEach((m, idx) => setTimeout(() => window.showToast(m.text, m.tags), idx * 120));
+        } catch (e) {}
+    }
+
+    // Button Loader & Top Progress Bar
+    function startTopBar() {
+        const bar = document.getElementById('top-loader-bar');
+        if (bar) bar.style.transform = 'scaleX(0.75)';
+    }
+
+    function setButtonLoading(btn) {
+        if (!btn || btn.dataset.loadingActive === '1') return;
+        btn.dataset.loadingActive = '1';
+        btn.dataset.origHtml = btn.innerHTML;
+        const label = btn.dataset.loadingText || btn.textContent.trim();
+        btn.classList.add('opacity-80', 'cursor-wait');
+        btn.innerHTML = '<span class="inline-flex items-center justify-center gap-2">' + SPINNER_SVG + '<span>' + label + '</span></span>';
+    }
+
+    function resetAllLoaders() {
+        const bar = document.getElementById('top-loader-bar');
+        if (bar) bar.style.transform = 'scaleX(0)';
+        document.querySelectorAll('[data-loading-active="1"]').forEach((btn) => {
+            if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+            btn.disabled = false;
+            btn.classList.remove('opacity-80', 'cursor-wait');
+            delete btn.dataset.loadingActive;
+        });
+    }
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (!form || form.dataset.noLoader === '1') return;
+        const btn = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
+        startTopBar();
+        if (btn && btn.tagName === 'BUTTON') {
+            setButtonLoading(btn);
+            // Defer disabling slightly so submitter name/value still posts cleanly
+            setTimeout(() => { btn.disabled = true; }, 0);
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest('a');
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        if (
+            !href ||
+            href.startsWith('#') ||
+            href.startsWith('javascript:') ||
+            href.includes('export=') ||
+            link.target === '_blank' ||
+            link.hasAttribute('download')
+        ) {
+            return;
+        }
+        startTopBar();
+        if (link.classList.contains('btn-primary') || link.classList.contains('btn-dark') || link.dataset.loader === '1') {
+            setButtonLoading(link);
+        }
+    });
+
+    window.addEventListener('pageshow', resetAllLoaders);
+})();
+</script>

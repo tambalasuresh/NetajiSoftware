@@ -1,0 +1,121 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Students Directory{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Top Action & Filter Bar -->
+    <div class="ui-card p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <form method="get" class="flex flex-wrap items-center gap-2 flex-1">
+            <input type="text" name="q" value="{{ q }}" placeholder="Search student name, ID, or phone..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-slate-50/70 focus:bg-white focus:outline-none focus:border-indigo-500 flex-1 min-w-[200px]" />
+            <select name="status" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-slate-50/70">
+                <option value="">All Status</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="left" {% if status_filter == 'left' %}selected{% endif %}>Left</option>
+            </select>
+            <button class="btn-dark">Filter</button>
+        </form>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-full tabular-nums">
+                {{ current_count }} / {% if max_students == 0 %}&infin;{% else %}{{ max_students }}{% endif %} seats
+            </span>
+            {% if active_membership.can_manage_modules %}
+            <a href="{% url 'module_subfields' %}?module=students" class="btn-ghost">
+                <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                <span>Sub-Fields</span>
+            </a>
+            {% endif %}
+            {% if limit_reached %}
+                <a href="{% url 'billing_overview' %}" class="btn-primary bg-amber-600 hover:bg-amber-700">Upgrade for More</a>
+            {% else %}
+                <button type="button" onclick="openDrawer('student-drawer')" class="btn-primary">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    <span>Enroll Student</span>
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Clean Full-Width Table -->
+    <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-sm">
+                <thead class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left py-3 px-4">Student</th>
+                        <th class="text-left py-3 px-4">Course &amp; Batch</th>
+                        <th class="text-left py-3 px-4">Monthly Fee</th>
+                        <th class="text-left py-3 px-4">Status</th>
+                        <th class="text-right py-3 px-4">Profile</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for s in students %}
+                    <tr class="hover:bg-slate-50/70 transition">
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="h-8 w-8 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                    {{ s.full_name|slice:":2"|upper }}
+                                </span>
+                                <div>
+                                    <div class="font-semibold text-slate-900">{{ s.full_name }}</div>
+                                    <div class="text-xs text-slate-500">{{ s.student_id }} &middot; {{ s.phone }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            <div class="font-medium text-slate-800">{{ s.course.name|default:"—" }}</div>
+                            <div class="text-slate-500">{{ s.batch.name|default:"No batch" }}</div>
+                        </td>
+                        <td class="py-3 px-4 font-bold text-slate-900 tabular-nums">₹{{ s.effective_monthly_fee }}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold {% if s.status == 'active' %}bg-emerald-50 text-emerald-700{% elif s.status == 'pending' %}bg-amber-50 text-amber-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+                                <span class="h-1.5 w-1.5 rounded-full {% if s.status == 'active' %}bg-emerald-500{% elif s.status == 'pending' %}bg-amber-500{% else %}bg-slate-400{% endif %}"></span>
+                                {{ s.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                            <a href="{% url 'student_detail' s.id %}" class="text-xs font-semibold text-indigo-600 hover:underline">View / Edit &rarr;</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="py-10 text-center text-slate-500 text-sm">No students yet. Click <strong>Enroll Student</strong> above to add your first student.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Right-Side Slide-Over Drawer: Enroll Student -->
+{% if not limit_reached %}
+<div id="student-drawer" data-drawer class="{% if not form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('student-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-xl {% if not form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="h-8 w-8 rounded-xl bg-white/15 text-indigo-200 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </span>
+                <div>
+                    <h3 class="font-bold text-base">Enroll New Student</h3>
+                    <p class="text-xs text-indigo-200">Student ID auto-generated for {{ active_institute.code }}.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeDrawer('student-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-4 saas-form">
+            {% csrf_token %}
+            <div class="saas-grid-form">
+                {{ form.as_p }}
+            </div>
+            {% include 'workspace/_subfield_inputs.html' with subfields=subfields existing_data=None %}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('student-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save &amp; Enroll Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

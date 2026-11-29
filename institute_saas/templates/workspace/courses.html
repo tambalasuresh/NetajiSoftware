@@ -1,0 +1,123 @@
+{% extends 'base_app.html' %}
+{% load workspace_extras %}
+{% block page_title %}Courses &amp; Batches{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <!-- Top Toolbar -->
+    <div class="ui-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </span>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Institute Courses &amp; Batches</h2>
+                <p class="text-xs text-slate-500">Course codes auto-generate from {{ active_institute.name }}.</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if active_membership.can_manage_modules %}
+            <a href="{% url 'module_subfields' %}?module=courses" class="btn-ghost">+ Sub-Fields</a>
+            {% endif %}
+            <button type="button" onclick="openDrawer('batch-drawer')" class="btn-dark">+ Add Batch</button>
+            <button type="button" onclick="openDrawer('course-drawer')" class="btn-primary">+ Add Course</button>
+        </div>
+    </div>
+
+    <!-- Courses Grid -->
+    <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {% for course in courses %}
+        <div class="ui-card p-5 flex flex-col justify-between gap-3 hover:shadow-md transition">
+            <div>
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">{{ course.code }}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full {% if course.is_active %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+                        {% if course.is_active %}Active{% else %}Inactive{% endif %}
+                    </span>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mt-2">{{ course.name }}</h3>
+                <div class="mt-2 flex items-center gap-3 text-xs text-slate-600 tabular-nums">
+                    <span><strong>₹{{ course.monthly_fee }}</strong>/mo</span>
+                    <span>&middot;</span>
+                    <span>{{ course.duration_months }} mos</span>
+                    <span>&middot;</span>
+                    <span>Adm: ₹{{ course.admission_fee }}</span>
+                </div>
+                {% if subfields and course.extra_data %}
+                <div class="flex flex-wrap gap-1.5 mt-2.5">
+                    {% for sf in subfields %}
+                        {% with val=course.extra_data|get_item:sf.key %}
+                        {% if val %}<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">{{ sf.label }}: <strong>{{ val }}</strong></span>{% endif %}
+                        {% endwith %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Batches ({{ course.batches.count }})</div>
+                <div class="space-y-1.5">
+                    {% for b in course.batches.all %}
+                    <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 text-xs flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-800 truncate">{{ b.name }}</span>
+                        <span class="text-[11px] text-slate-500 truncate">{{ b.schedule }}</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400">No batches yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="ui-card p-10 text-center text-sm text-slate-500 md:col-span-2 xl:col-span-3">
+            No courses added yet. Click <strong>+ Add Course</strong> above to get started.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Add Course -->
+<div id="course-drawer" data-drawer class="{% if not course_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('course-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-lg {% if not course_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold">Add New Course</h3>
+                <p class="text-xs text-indigo-200">Leave Course Code blank to auto-generate.</p>
+            </div>
+            <button type="button" onclick="closeDrawer('course-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-4 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="course" />
+            <div class="saas-grid-form">
+                {{ course_form.as_p }}
+            </div>
+            {% include 'workspace/_subfield_inputs.html' with subfields=subfields existing_data=None %}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('course-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-primary">Save Course</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Right-Side Drawer: Add Batch -->
+<div id="batch-drawer" data-drawer class="{% if not batch_form.errors %}hidden{% endif %} fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="closeDrawer('batch-drawer')" class="drawer-backdrop"></div>
+    <div data-drawer-panel style="margin-left:auto;" class="drawer-panel max-w-md {% if not batch_form.errors %}translate-x-full{% else %}translate-x-0{% endif %}">
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between flex-shrink-0">
+            <h3 class="font-bold">Add Batch to Course</h3>
+            <button type="button" onclick="closeDrawer('batch-drawer')" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-lg font-bold">&times;</button>
+        </div>
+        <form method="post" class="p-5 flex-1 overflow-y-auto space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="batch" />
+            {{ batch_form.as_p }}
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeDrawer('batch-drawer')" class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-dark">Save Batch</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

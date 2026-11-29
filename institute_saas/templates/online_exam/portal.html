@@ -1,0 +1,118 @@
+{% extends 'base_public.html' %}
+{% block title %}{{ institute.name }} — Online Exam Portal{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-4 sm:space-y-5">
+    <!-- Institute Branded Banner -->
+    <div class="rounded-2xl bg-gradient-to-r from-[#0b1120] via-indigo-950 to-violet-950 text-white p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+            {% if institute.logo %}
+            <img src="{{ institute.logo.url }}" alt="{{ institute.name }}" class="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl object-cover bg-white ring-2 ring-white/25 flex-shrink-0" />
+            {% else %}
+            <div class="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-indigo-500/30 border border-indigo-400/30 text-white font-extrabold flex items-center justify-center flex-shrink-0">{{ institute.initials }}</div>
+            {% endif %}
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-white/15 text-[11px] font-bold">{{ institute.code }}</span>
+                    <span class="text-xs text-indigo-200">Online Exam Hall</span>
+                </div>
+                <h1 class="text-base sm:text-xl font-extrabold mt-0.5 truncate">{{ institute.name }}</h1>
+            </div>
+        </div>
+
+        {% if student %}
+        <div class="flex items-center justify-between sm:justify-start gap-3 bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-xs w-full sm:w-auto">
+            <div class="min-w-0">
+                <div class="font-bold text-white truncate">{{ student.full_name }}</div>
+                <div class="text-indigo-200 truncate">{{ student.student_id }} &middot; {{ student.course.name|default:"General" }}</div>
+            </div>
+            <form method="post" class="flex-shrink-0">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="logout_student" />
+                <button type="submit" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-rose-500/30 text-white font-semibold cursor-pointer">Switch</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if not portal_active %}
+    <div class="ui-card p-6 sm:p-8 text-center text-sm text-slate-600">
+        Online exams are currently unavailable for <strong>{{ institute.name }}</strong>. Please contact your institute administrator.
+    </div>
+    {% elif not student %}
+    <!-- Student Verification Form -->
+    <div class="max-w-md mx-auto ui-card p-5 sm:p-6 space-y-4">
+        <div>
+            <h2 class="text-lg font-bold text-slate-900">Verify Your Student Profile</h2>
+            <p class="text-xs text-slate-500">Enter your Student ID and registered phone number to see your exams.</p>
+        </div>
+        <form method="post" class="space-y-3.5 saas-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify_student" />
+            <div>
+                <label>Student ID *</label>
+                <input type="text" name="student_id" required autofocus placeholder="e.g. {{ institute.code }}-2026-001" />
+            </div>
+            <div>
+                <label>Registered Phone Number *</label>
+                <input type="text" name="phone" required placeholder="Enter registered phone" />
+            </div>
+            <button type="submit" class="w-full btn-primary !py-2.5">Verify &amp; View Exams &rarr;</button>
+        </form>
+    </div>
+    {% else %}
+    <!-- Available Online Exam Papers -->
+    <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <h2 class="font-bold text-slate-900 text-base">Available Online Exams ({{ available_papers|length }})</h2>
+            <span class="text-xs text-slate-500">Auto-graded instantly upon submission</span>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for item in available_papers %}
+            <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-4 hover:shadow-md transition">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">{{ item.paper.subject.name }}</span>
+                        <span class="text-[11px] font-semibold text-slate-500">{{ item.paper.duration_minutes }} mins</span>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base mt-2">{{ item.paper.exam.title }}</h3>
+                    <div class="mt-2 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2 border border-slate-100 text-[11px]">
+                        <div>
+                            <div class="text-slate-400">Questions</div>
+                            <div class="font-bold text-slate-800">{{ item.question_count }}</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Max Marks</div>
+                            <div class="font-bold text-slate-800">{{ item.paper.max_marks|floatformat:0 }}</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Pass Marks</div>
+                            <div class="font-bold text-slate-800">{{ item.paper.passing_marks|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if item.attempt %}
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs">
+                        <span class="text-emerald-700 font-bold">Submitted</span>
+                        <span class="text-slate-500 block">Score: {{ item.attempt.total_score }} / {{ item.paper.max_marks|floatformat:0 }}</span>
+                    </div>
+                    <a href="{% url 'online_exam_result' institute.code item.attempt.id %}" class="btn-dark !py-1.5 !px-3 !text-xs whitespace-nowrap">View Result &rarr;</a>
+                </div>
+                {% else %}
+                <a href="{% url 'online_exam_attempt' institute.code item.paper.id %}" class="w-full btn-primary !py-2.5">
+                    Start Online Exam &rarr;
+                </a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="ui-card p-8 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-3">
+                No online exams with questions are available for your course/batch right now.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

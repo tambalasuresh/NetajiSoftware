@@ -1,0 +1,126 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Staff Directory • Netaji Institute ERP{% endblock %}
+{% block page_title %}Staff &amp; Teacher Management{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">{{ summary.active }} active staff &bull; Monthly Payroll Commitment: ₹{{ summary.monthly_payroll|floatformat:0|intcomma }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'staff_attendance' %}" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Attendance</a>
+  <a href="{% url 'staff_payroll' %}" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Salary &amp; Slips</a>
+  <a href="{% url 'staff_create' %}" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700">+ Add Staff</a>
+{% endblock %}
+
+{% block content %}
+  <form method="get" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="lg:col-span-2">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search Emp Code, name, phone, or subjects..."
+               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none">
+      </div>
+      <div>
+        <select name="role" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Roles</option>
+          {% for r in roles %}
+            <option value="{{ r }}" {% if selected_role == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <select name="status" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Statuses</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="on_leave" {% if selected_status == 'on_leave' %}selected{% endif %}>On Leave</option>
+          <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Filter</button>
+        {% if q or selected_role or selected_status %}
+          <a href="{% url 'staff_list' %}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3.5">Staff / Teacher</th>
+            <th class="px-5 py-3.5">Role &amp; Subjects</th>
+            <th class="px-5 py-3.5">Assigned Batches</th>
+            <th class="px-5 py-3.5">Contact</th>
+            <th class="px-5 py-3.5 text-right">Monthly Salary</th>
+            <th class="px-5 py-3.5">Status</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for m in staff_list %}
+            <tr class="transition hover:bg-slate-50/70">
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  {% if m.photo %}
+                    <img src="{{ m.photo.url }}" alt="{{ m.full_name }}" class="h-10 w-10 rounded-full object-cover ring-1 ring-slate-200">
+                  {% else %}
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-50 text-sm font-bold text-violet-700">{{ m.full_name|slice:":1" }}</div>
+                  {% endif %}
+                  <div>
+                    <div class="font-bold text-slate-900">{{ m.full_name }}</div>
+                    <div class="text-xs font-semibold text-indigo-600">{{ m.emp_code }} &bull; Joined {{ m.join_date|date:"d M Y" }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-5 py-3.5">
+                <span class="inline-flex rounded-md bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-700">{{ m.role }}</span>
+                <div class="mt-0.5 text-xs text-slate-500">{{ m.assigned_subjects|default:m.department|default:"General" }}</div>
+              </td>
+              <td class="px-5 py-3.5">
+                <div class="flex flex-wrap gap-1">
+                  {% for b in m.assigned_batches.all %}
+                    <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{{ b.course.code }}: {{ b.name }}</span>
+                  {% empty %}
+                    <span class="text-xs text-slate-400">—</span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td class="px-5 py-3.5">
+                <div class="font-medium text-slate-800">{{ m.phone }}</div>
+                {% if m.email %}<div class="text-xs text-slate-500">{{ m.email }}</div>{% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right font-bold tabular-nums text-slate-900">₹{{ m.monthly_salary|floatformat:0|intcomma }}</td>
+              <td class="px-5 py-3.5">
+                {% if m.status == 'active' %}
+                  <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Active</span>
+                {% elif m.status == 'on_leave' %}
+                  <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">On Leave</span>
+                {% else %}
+                  <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <div class="inline-flex items-center gap-2">
+                  <a href="{% url 'staff_edit' m.pk %}" class="rounded-lg border border-indigo-200 bg-indigo-50/50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                  <form method="post" action="{% url 'staff_delete' m.pk %}" onsubmit="return confirm('Remove staff member {{ m.full_name }}?');" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500">
+                No staff members found. <a href="{% url 'staff_create' %}" class="font-semibold text-indigo-600 hover:underline">Register staff</a>.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

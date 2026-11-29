@@ -1,0 +1,38 @@
+{% load workspace_extras %}
+{% if subfields %}
+<div class="pt-3 mt-3 border-t border-slate-200 space-y-3">
+    <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Custom Sub-Fields</span>
+    </div>
+    {% for sf in subfields %}
+        {% with current_val=existing_data|get_item:sf.key %}
+        <div>
+            <label>{{ sf.label }}{% if sf.is_required %} <span class="text-rose-600">*</span>{% endif %}</label>
+            {% if sf.field_type == 'select' %}
+                <select name="{{ prefix|default:'subfield_' }}{{ sf.key }}" {% if sf.is_required %}required{% endif %}>
+                    <option value="">-- Select {{ sf.label }} --</option>
+                    {% for opt in sf.options_list %}
+                    <option value="{{ opt }}" {% if current_val == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            {% elif sf.field_type == 'boolean' %}
+                <label class="inline-flex items-center gap-2 font-normal text-sm text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" {% if current_val == 'Yes' %}checked{% endif %} class="h-4 w-4 text-indigo-600 rounded" />
+                    <span>Yes / Enabled</span>
+                </label>
+            {% elif sf.field_type == 'date' %}
+                <input type="date" min="{{ today_iso }}" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" value="{{ current_val }}" {% if sf.is_required %}required{% endif %} />
+            {% elif sf.field_type == 'number' %}
+                <input type="number" step="any" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" value="{{ current_val }}" {% if sf.is_required %}required{% endif %} />
+            {% elif sf.field_type == 'email' %}
+                <input type="email" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" value="{{ current_val }}" {% if sf.is_required %}required{% endif %} />
+            {% elif sf.field_type == 'phone' %}
+                <input type="text" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" value="{{ current_val }}" placeholder="+91 ..." {% if sf.is_required %}required{% endif %} />
+            {% else %}
+                <input type="text" name="{{ prefix|default:'subfield_' }}{{ sf.key }}" value="{{ current_val }}" {% if sf.is_required %}required{% endif %} />
+            {% endif %}
+        </div>
+        {% endwith %}
+    {% endfor %}
+</div>
+{% endif %}

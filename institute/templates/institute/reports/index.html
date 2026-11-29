@@ -1,0 +1,110 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Reports Center • Netaji Institute ERP{% endblock %}
+{% block page_title %}Institute Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">Executive summary for {{ selected_month_label }} &bull; Students, Fees, Staff Payroll, Expenses &amp; Course Performance</p>
+{% endblock %}
+
+{% block header_actions %}
+  <form method="get" class="flex items-center gap-2">
+    <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+           class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+  </form>
+  <a href="?month={{ selected_month }}&export=csv" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Export Course CSV</a>
+  <button type="button" onclick="window.print()" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Print Report</button>
+{% endblock %}
+
+{% block content %}
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Total Students</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">{{ total_students }}</p>
+      <p class="mt-1 text-xs text-slate-500">{{ active_students }} active &bull; {{ pending_students }} pending &bull; {{ left_students }} left</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">New Registrations</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-indigo-600">{{ new_registrations }}</p>
+      <p class="mt-1 text-xs text-slate-500">Enrolled in {{ selected_month_label }}</p>
+    </div>
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-emerald-700">Fee Collection This Month</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-emerald-900">₹{{ collected_this_month|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-emerald-700">Billed: ₹{{ billed_total|floatformat:0|intcomma }}</p>
+    </div>
+    <div class="rounded-2xl border border-rose-200 bg-rose-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-rose-700">Outstanding Fees</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-rose-900">₹{{ outstanding_fees|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-rose-700">Student Attendance: {{ overall_att_pct }}%</p>
+    </div>
+  </div>
+
+  <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Staff Salary Paid</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">₹{{ staff_salary_total|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-slate-500">Monthly Commitment: ₹{{ staff_salary_commitment|floatformat:0|intcomma }}</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Operational Expenses</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-rose-600">₹{{ expenses_total|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-slate-500">Rent, Electricity, Internet &amp; Other</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Cash Received (Receipts)</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums text-emerald-700">₹{{ cash_received_month|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-slate-500">All payment modes in {{ selected_month_label }}</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Monthly Net Income</p>
+      <p class="mt-1 text-2xl font-extrabold tabular-nums {% if net_monthly_income >= 0 %}text-emerald-700{% else %}text-rose-600{% endif %}">
+        ₹{{ net_monthly_income|floatformat:0|intcomma }}
+      </p>
+      <p class="mt-1 text-xs text-slate-500">Receipts minus Salaries &amp; Expenses</p>
+    </div>
+  </div>
+
+  <!-- Course-wise Reports Table -->
+  <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="border-b border-slate-200 bg-slate-50 px-6 py-4">
+      <h2 class="text-base font-bold text-slate-900">Course-wise Performance Report &mdash; {{ selected_month_label }}</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-white text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-6 py-3">Course</th>
+            <th class="px-6 py-3 text-center">Active Students</th>
+            <th class="px-6 py-3 text-center">New Reg.</th>
+            <th class="px-6 py-3 text-right">Monthly Billed</th>
+            <th class="px-6 py-3 text-right">Collected</th>
+            <th class="px-6 py-3 text-right">Outstanding</th>
+            <th class="px-6 py-3 text-right">Attendance %</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in course_reports %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-6 py-3.5">
+                <span class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{{ r.course.code }}</span>
+                <span class="ml-2 font-semibold text-slate-900">{{ r.course.name }}</span>
+              </td>
+              <td class="px-6 py-3.5 text-center font-bold tabular-nums text-slate-800">{{ r.active_students }}</td>
+              <td class="px-6 py-3.5 text-center font-semibold tabular-nums text-indigo-600">+{{ r.new_registrations }}</td>
+              <td class="px-6 py-3.5 text-right tabular-nums text-slate-700">₹{{ r.billed|floatformat:0|intcomma }}</td>
+              <td class="px-6 py-3.5 text-right font-bold tabular-nums text-emerald-600">₹{{ r.collected|floatformat:0|intcomma }}</td>
+              <td class="px-6 py-3.5 text-right font-bold tabular-nums text-rose-600">₹{{ r.outstanding|floatformat:0|intcomma }}</td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums {% if r.att_pct >= 75 %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+                  {{ r.att_pct }}%
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

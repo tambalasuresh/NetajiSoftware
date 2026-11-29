@@ -1,0 +1,253 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ paper.subject.name }} Online Exam — {{ institute.name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=12" />
+</head>
+<body class="bg-[#f4f6fb] text-slate-900 min-h-screen flex flex-col antialiased">
+    {% include '_ui_feedback.html' %}
+
+    <!-- Sticky CBT Top Bar -->
+    <header class="bg-[#0b1120] text-white min-h-14 sm:h-16 py-2 sm:py-0 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 border-b border-slate-800">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            {% if institute.logo %}
+            <img src="{{ institute.logo.url }}" alt="{{ institute.name }}" class="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover bg-white flex-shrink-0" />
+            {% else %}
+            <div class="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">{{ institute.initials }}</div>
+            {% endif %}
+            <div class="min-w-0">
+                <div class="font-bold text-xs sm:text-sm truncate">{{ exam.title }} &middot; {{ paper.subject.name }}</div>
+                <div class="text-[11px] text-slate-300 truncate">{{ student.full_name }} ({{ student.student_id }})</div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <div id="timer-pill" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl bg-white/10 border border-white/15 font-mono text-xs sm:text-sm font-bold tabular-nums flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span id="exam-timer">{{ paper.duration_minutes }}:00</span>
+            </div>
+            <button type="button" onclick="confirmSubmitExam()" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer whitespace-nowrap">
+                <span class="sm:hidden">Submit</span><span class="hidden sm:inline">Submit Exam</span>
+            </button>
+        </div>
+    </header>
+
+    <form id="cbt-form" method="post" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 grid lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+        {% csrf_token %}
+
+        <!-- Left/Center: Single Question Stage -->
+        <div class="lg:col-span-8 ui-card p-4 sm:p-6 min-w-0 space-y-4 sm:space-y-5">
+            {% if paper.instructions %}
+            <div class="px-3.5 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900">
+                <strong>Instructions:</strong> {{ paper.instructions }}
+            </div>
+            {% endif %}
+
+            {% for q in questions %}
+            <div class="q-slide {% if not forloop.first %}hidden{% endif %} space-y-4" data-q-index="{{ forloop.counter0 }}" data-q-id="{{ q.id }}">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">Question {{ forloop.counter }} of {{ questions|length }}</span>
+                        {% if q.section_title %}<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">{{ q.section_title }}</span>{% endif %}
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tabular-nums">{{ q.marks|floatformat:0 }} Marks</span>
+                        <button type="button" onclick="toggleReview({{ forloop.counter0 }})" class="review-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-semibold cursor-pointer">
+                            Mark for Review
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
+                    {{ q.question_text }}
+                </div>
+
+                {% if q.question_type == 'mcq' %}
+                <div class="grid sm:grid-cols-2 gap-3 pt-1">
+                    {% if q.option_a %}
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-2 has-[:checked]:ring-indigo-600/15 transition flex items-start gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="A" onchange="markAnswered({{ forloop.counter0 }})" class="mt-0.5 h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm text-slate-800"><strong class="text-indigo-700 mr-1">A.</strong> {{ q.option_a }}</span>
+                    </label>
+                    {% endif %}
+                    {% if q.option_b %}
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-2 has-[:checked]:ring-indigo-600/15 transition flex items-start gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="B" onchange="markAnswered({{ forloop.counter0 }})" class="mt-0.5 h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm text-slate-800"><strong class="text-indigo-700 mr-1">B.</strong> {{ q.option_b }}</span>
+                    </label>
+                    {% endif %}
+                    {% if q.option_c %}
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-2 has-[:checked]:ring-indigo-600/15 transition flex items-start gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="C" onchange="markAnswered({{ forloop.counter0 }})" class="mt-0.5 h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm text-slate-800"><strong class="text-indigo-700 mr-1">C.</strong> {{ q.option_c }}</span>
+                    </label>
+                    {% endif %}
+                    {% if q.option_d %}
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-2 has-[:checked]:ring-indigo-600/15 transition flex items-start gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="D" onchange="markAnswered({{ forloop.counter0 }})" class="mt-0.5 h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm text-slate-800"><strong class="text-indigo-700 mr-1">D.</strong> {{ q.option_d }}</span>
+                    </label>
+                    {% endif %}
+                </div>
+                {% elif q.question_type == 'true_false' %}
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 transition flex items-center gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="True" onchange="markAnswered({{ forloop.counter0 }})" class="h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm font-semibold text-slate-800">True</span>
+                    </label>
+                    <label class="cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 transition flex items-center gap-3">
+                        <input type="radio" name="q_{{ q.id }}" value="False" onchange="markAnswered({{ forloop.counter0 }})" class="h-4 w-4 accent-indigo-600" />
+                        <span class="text-sm font-semibold text-slate-800">False</span>
+                    </label>
+                </div>
+                {% else %}
+                <div class="pt-1">
+                    <textarea name="q_{{ q.id }}" rows="5" oninput="markTextAnswered({{ forloop.counter0 }}, this.value)" placeholder="Write your answer clearly here..." class="w-full border border-slate-200 rounded-2xl p-4 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"></textarea>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <!-- Stage Navigation -->
+            <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="prevQuestion()" id="btn-prev" class="btn-ghost !px-3 !text-xs sm:!text-sm">&larr; Prev</button>
+                    <button type="button" onclick="clearCurrentAnswer()" class="btn-ghost !px-3 !text-xs sm:!text-sm text-slate-500">Clear</button>
+                </div>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" onclick="nextQuestion()" id="btn-next" class="btn-primary !px-3.5 !text-xs sm:!text-sm whitespace-nowrap">Save &amp; Next &rarr;</button>
+                    <button type="button" onclick="confirmSubmitExam()" id="btn-finish-inline" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap">Finish &amp; Submit</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Question Palette -->
+        <aside class="lg:col-span-4 ui-card p-4 sm:p-5 space-y-4 lg:sticky lg:top-20 min-w-0">
+            <div>
+                <h3 class="font-bold text-slate-900 text-sm">Question Palette</h3>
+                <div class="grid grid-cols-3 gap-2 mt-2.5 text-[11px] font-semibold text-center">
+                    <div class="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+                        <div id="cnt-answered" class="text-base font-extrabold tabular-nums">0</div>
+                        <div>Answered</div>
+                    </div>
+                    <div class="p-2 rounded-xl bg-amber-50 text-amber-700">
+                        <div id="cnt-review" class="text-base font-extrabold tabular-nums">0</div>
+                        <div>Review</div>
+                    </div>
+                    <div class="p-2 rounded-xl bg-slate-100 text-slate-600">
+                        <div id="cnt-remaining" class="text-base font-extrabold tabular-nums">{{ questions|length }}</div>
+                        <div>Remaining</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2">
+                {% for q in questions %}
+                <button type="button" onclick="goToQuestion({{ forloop.counter0 }})" data-palette-btn="{{ forloop.counter0 }}" class="h-10 rounded-xl border text-xs font-bold transition cursor-pointer {% if forloop.first %}ring-2 ring-indigo-600 border-indigo-600 bg-indigo-50 text-indigo-700{% else %}border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300{% endif %}">
+                    {{ forloop.counter }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <button type="button" onclick="confirmSubmitExam()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+                Finish &amp; Submit Exam
+            </button>
+        </aside>
+    </form>
+
+    <script>
+        const totalQuestions = {{ questions|length }};
+        let currentIdx = 0;
+        const answeredSet = new Set();
+        const reviewSet = new Set();
+        let remainingSeconds = {{ paper.duration_minutes }} * 60;
+
+        function updatePalette() {
+            document.querySelectorAll('[data-palette-btn]').forEach((btn) => {
+                const idx = parseInt(btn.dataset.paletteBtn, 10);
+                btn.className = 'h-10 rounded-xl border text-xs font-bold transition cursor-pointer ';
+                if (reviewSet.has(idx)) {
+                    btn.className += 'border-amber-400 bg-amber-100 text-amber-900 ';
+                } else if (answeredSet.has(idx)) {
+                    btn.className += 'border-emerald-500 bg-emerald-600 text-white ';
+                } else {
+                    btn.className += 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 ';
+                }
+                if (idx === currentIdx) {
+                    btn.className += 'ring-2 ring-indigo-600 ring-offset-1 ';
+                }
+            });
+            document.getElementById('cnt-answered').textContent = answeredSet.size;
+            document.getElementById('cnt-review').textContent = reviewSet.size;
+            document.getElementById('cnt-remaining').textContent = Math.max(totalQuestions - answeredSet.size, 0);
+
+            document.getElementById('btn-prev').disabled = currentIdx === 0;
+            document.getElementById('btn-prev').classList.toggle('opacity-40', currentIdx === 0);
+            const isLast = currentIdx === totalQuestions - 1;
+            document.getElementById('btn-next').classList.toggle('hidden', isLast);
+            document.getElementById('btn-finish-inline').classList.toggle('hidden', !isLast);
+        }
+
+        function goToQuestion(idx) {
+            const slides = document.querySelectorAll('.q-slide');
+            if (idx < 0 || idx >= slides.length) return;
+            slides[currentIdx].classList.add('hidden');
+            currentIdx = idx;
+            slides[currentIdx].classList.remove('hidden');
+            updatePalette();
+        }
+        function nextQuestion() { goToQuestion(currentIdx + 1); }
+        function prevQuestion() { goToQuestion(currentIdx - 1); }
+        function markAnswered(idx) { answeredSet.add(idx); updatePalette(); }
+        function markTextAnswered(idx, val) {
+            if ((val || '').trim().length > 0) answeredSet.add(idx);
+            else answeredSet.delete(idx);
+            updatePalette();
+        }
+        function toggleReview(idx) {
+            if (reviewSet.has(idx)) reviewSet.delete(idx);
+            else reviewSet.add(idx);
+            updatePalette();
+        }
+        function clearCurrentAnswer() {
+            const slide = document.querySelectorAll('.q-slide')[currentIdx];
+            slide.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+            slide.querySelectorAll('textarea').forEach(t => t.value = '');
+            answeredSet.delete(currentIdx);
+            updatePalette();
+        }
+        function confirmSubmitExam() {
+            const unanswered = totalQuestions - answeredSet.size;
+            const msg = unanswered > 0
+                ? 'You have ' + unanswered + ' unanswered question(s). Submit exam now?'
+                : 'Submit your completed exam now?';
+            if (confirm(msg)) {
+                document.getElementById('cbt-form').submit();
+            }
+        }
+
+        // Countdown timer
+        setInterval(() => {
+            if (remainingSeconds <= 0) {
+                document.getElementById('cbt-form').submit();
+                return;
+            }
+            remainingSeconds -= 1;
+            const m = Math.floor(remainingSeconds / 60);
+            const s = remainingSeconds % 60;
+            document.getElementById('exam-timer').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            if (remainingSeconds <= 120) {
+                document.getElementById('timer-pill').classList.add('bg-rose-600/40', 'border-rose-400');
+            }
+        }, 1000);
+
+        updatePalette();
+    </script>
+</body>
+</html>

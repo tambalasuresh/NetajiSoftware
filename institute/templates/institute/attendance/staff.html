@@ -1,0 +1,189 @@
+{% extends "institute/base.html" %}
+
+{% block title %}Staff Attendance • Netaji Institute ERP{% endblock %}
+{% block page_title %}Staff Attendance{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">Track faculty &amp; admin check-in/out times and monthly working days.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <a href="?tab=monthly&month={{ selected_month }}&export=csv" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    Export Monthly CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="inline-flex rounded-xl bg-slate-100 p-1">
+        <a href="?tab=daily&date={{ selected_date|date:'Y-m-d' }}"
+           class="rounded-lg px-4 py-1.5 text-xs font-bold transition {% if tab == 'daily' %}bg-white text-indigo-600 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+          Daily Register
+        </a>
+        <a href="?tab=monthly&month={{ selected_month }}"
+           class="rounded-lg px-4 py-1.5 text-xs font-bold transition {% if tab == 'monthly' %}bg-white text-indigo-600 shadow-xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+          Monthly Working Days
+        </a>
+      </div>
+
+      <form method="get" class="flex items-center gap-2.5">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        {% if tab == 'daily' %}
+          <label class="text-xs font-semibold text-slate-500">Date:</label>
+          <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" onchange="this.form.submit()"
+                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+        {% else %}
+          <label class="text-xs font-semibold text-slate-500">Month:</label>
+          <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  {% if tab == 'daily' %}
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-emerald-700">Present</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-emerald-900">{{ counts.present }}</div>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-amber-700">Half Day</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-amber-900">{{ counts.half_day }}</div>
+      </div>
+      <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-rose-700">Absent</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-rose-900">{{ counts.absent }}</div>
+      </div>
+      <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3">
+        <div class="text-xs font-semibold text-indigo-700">Leave</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-indigo-900">{{ counts.leave }}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div class="text-xs font-semibold text-slate-500">Unmarked</div>
+        <div class="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{{ counts.unmarked }}</div>
+      </div>
+    </div>
+
+    <form method="post" class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+        <div class="text-xs font-semibold text-slate-600">
+          Staff Attendance for <span class="text-slate-900">{{ selected_date|date:"D, d M Y" }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="markAllStaffStatus('present')" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Mark All Present</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700">Save Staff Attendance</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-white text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Staff Member</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3">Check In</th>
+              <th class="px-5 py-3">Check Out</th>
+              <th class="px-5 py-3">Remarks</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in daily_rows %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">{{ row.member.full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ row.member.emp_code }} &bull; {{ row.member.role }}</div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for key, label in row.member.attendances.model.STATUS_CHOICES %}
+                      <div class="att-pill relative">
+                        <input type="radio" id="stf_{{ row.member.id }}_{{ key }}" name="status_{{ row.member.id }}" value="{{ key }}"
+                               class="stf-status-radio" data-status="{{ key }}" {% if row.status == key %}checked{% endif %}>
+                        <label for="stf_{{ row.member.id }}_{{ key }}" class="pill-{{ key }} inline-block rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                          {{ label }}
+                        </label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <input type="time" name="check_in_{{ row.member.id }}" value="{{ row.check_in }}"
+                         class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                </td>
+                <td class="px-5 py-3.5">
+                  <input type="time" name="check_out_{{ row.member.id }}" value="{{ row.check_out }}"
+                         class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                </td>
+                <td class="px-5 py-3.5">
+                  <input type="text" name="remarks_{{ row.member.id }}" value="{{ row.remarks }}" placeholder="Note..."
+                         class="w-full min-w-[140px] rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No active staff members found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if daily_rows %}
+        <div class="flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+          <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-indigo-700">Save Staff Attendance</button>
+        </div>
+      {% endif %}
+    </form>
+  {% else %}
+    <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div class="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+        <h2 class="text-sm font-bold text-slate-900">Staff Monthly Summary &mdash; {{ selected_month_label }}</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-white text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Staff Member</th>
+              <th class="px-5 py-3">Role</th>
+              <th class="px-5 py-3 text-center">Present</th>
+              <th class="px-5 py-3 text-center">Half Day</th>
+              <th class="px-5 py-3 text-center">Absent</th>
+              <th class="px-5 py-3 text-center">Leave</th>
+              <th class="px-5 py-3 text-right">Effective Days</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in monthly_rows %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">{{ row.member.full_name }}</div>
+                  <div class="text-xs text-slate-500">{{ row.member.emp_code }}</div>
+                </td>
+                <td class="px-5 py-3.5"><span class="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-700">{{ row.member.role }}</span></td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-emerald-600">{{ row.present }}</td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-amber-600">{{ row.half_day }}</td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-rose-600">{{ row.absent }}</td>
+                <td class="px-5 py-3.5 text-center font-bold tabular-nums text-indigo-600">{{ row.leave }}</td>
+                <td class="px-5 py-3.5 text-right font-extrabold tabular-nums text-slate-900">{{ row.effective_days }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">No active staff found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+  <script>
+    function markAllStaffStatus(targetStatus) {
+      document.querySelectorAll('.stf-status-radio[data-status="' + targetStatus + '"]').forEach(function (radio) {
+        radio.checked = true;
+      });
+    }
+  </script>
+{% endblock %}

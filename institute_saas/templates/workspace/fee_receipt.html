@@ -1,0 +1,48 @@
+{% extends 'base_app.html' %}
+{% block page_title %}Fee Receipt {{ fee.receipt_no }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 space-y-5">
+    <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+        <div class="flex items-center gap-3">
+            {% if fee.institute.logo %}
+            <img src="{{ fee.institute.logo.url }}" alt="{{ fee.institute.name }}" class="h-11 w-11 rounded-xl object-cover border border-slate-200 flex-shrink-0" />
+            {% endif %}
+            <div>
+                <div class="text-xl font-extrabold text-slate-900">{{ fee.institute.name }}</div>
+                <div class="text-xs text-slate-500">{{ fee.institute.code }} &middot; {{ fee.institute.phone }} &middot; {{ fee.institute.city }}</div>
+            </div>
+        </div>
+        <div class="text-right">
+            <div class="font-bold text-indigo-600">{{ fee.receipt_no }}</div>
+            <div class="text-xs text-slate-500">Billing Month: {{ fee.billing_month|date:"F Y" }}</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 text-sm">
+        <div>
+            <div class="text-xs text-slate-400 font-semibold uppercase">Student</div>
+            <div class="font-bold text-slate-900">{{ fee.student.full_name }}</div>
+            <div class="text-xs text-slate-500">{{ fee.student.student_id }} &middot; {{ fee.student.course.name|default:"—" }}</div>
+        </div>
+        <div class="text-right">
+            <div class="text-xs text-slate-400 font-semibold uppercase">Payment Status</div>
+            <div class="font-bold text-slate-900">{{ fee.get_payment_status_display }}</div>
+            <div class="text-xs text-slate-500">{{ fee.get_payment_method_display }}{% if fee.paid_on %} &middot; {{ fee.paid_on }}{% endif %}</div>
+        </div>
+    </div>
+
+    <table class="w-full text-sm border-t border-b border-slate-200">
+        <tbody class="divide-y divide-slate-100">
+            <tr><td class="py-2.5">{{ fee.get_fee_type_display }}</td><td class="py-2.5 text-right">₹{{ fee.amount_due }}</td></tr>
+            <tr><td class="py-2.5 text-slate-500">Discount</td><td class="py-2.5 text-right">- ₹{{ fee.discount }}</td></tr>
+            <tr class="font-semibold text-emerald-700"><td class="py-2.5">Amount Paid</td><td class="py-2.5 text-right">₹{{ fee.amount_paid }}</td></tr>
+            <tr class="font-bold bg-slate-50"><td class="py-2.5">Balance Remaining</td><td class="py-2.5 text-right">₹{{ fee.balance_due }}</td></tr>
+        </tbody>
+    </table>
+
+    <div class="flex justify-between items-center pt-2 no-print">
+        <a href="{% url 'fees_list' %}" class="text-sm text-slate-600 hover:underline">&larr; Back to Fees</a>
+        <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Print Receipt</button>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "institute/base.html" %}
+{% load humanize %}
+
+{% block title %}Monthly Fees • Netaji Institute ERP{% endblock %}
+{% block page_title %}Monthly &amp; Registration Fee Management{% endblock %}
+{% block page_subtitle %}
+  <p class="text-xs text-slate-500">Track monthly tuition, registration fees, late fees, discounts, reminders &amp; receipts for {{ selected_month_label }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  <a href="?month={{ selected_month }}&course={{ selected_course }}&fee_type={{ selected_fee_type }}&status={{ selected_status }}&q={{ q }}&export=csv"
+     class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    Export CSV
+  </a>
+  <form method="post" action="{% url 'fee_generate' %}" class="inline">
+    {% csrf_token %}
+    <input type="hidden" name="month" value="{{ selected_month }}">
+    <button type="submit" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700">
+      Sync / Generate {{ selected_month_label }} Sheet
+    </button>
+  </form>
+{% endblock %}
+
+{% block content %}
+  <!-- Month KPI Strip -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Net Billed ({{ selected_month_label }})</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">₹{{ totals.net_payable|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-slate-500">Discounts: ₹{{ totals.discount|floatformat:0|intcomma }} &bull; Late Fee: ₹{{ totals.late_fee|floatformat:0|intcomma }}</p>
+    </div>
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-emerald-700">Collected Amount</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-emerald-900">₹{{ totals.paid|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-emerald-700">{{ totals.collection_pct }}% collected</p>
+    </div>
+    <div class="rounded-2xl border border-rose-200 bg-rose-50/60 p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-rose-700">Pending Fee Balance</p>
+      <p class="mt-1.5 text-2xl font-extrabold tabular-nums text-rose-900">₹{{ totals.due|floatformat:0|intcomma }}</p>
+      <p class="mt-1 text-xs text-rose-700">{{ totals.partial_count }} partial &bull; {{ totals.pending_count }} pending</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <p class="text-xs font-semibold uppercase text-slate-500">Quick Status Filter</p>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+        <a href="?month={{ selected_month }}&status=paid" class="rounded-md bg-emerald-50 px-2.5 py-1 text-emerald-700 hover:bg-emerald-100">{{ totals.paid_count }} Paid</a>
+        <a href="?month={{ selected_month }}&status=partial" class="rounded-md bg-amber-50 px-2.5 py-1 text-amber-700 hover:bg-amber-100">{{ totals.partial_count }} Partial</a>
+        <a href="?month={{ selected_month }}&status=pending" class="rounded-md bg-rose-50 px-2.5 py-1 text-rose-700 hover:bg-rose-100">{{ totals.pending_count }} Pending</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form method="get" class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-400">Month</label>
+        <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-400">Search Student</label>
+        <input type="text" name="q" value="{{ q }}" placeholder="Name, Reg No, Phone..."
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-400">Course</label>
+        <select name="course" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Courses</option>
+          {% for c in courses %}
+            <option value="{{ c.pk }}" {% if selected_course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }} ({{ c.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-400">Fee Type</label>
+        <select name="fee_type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Types</option>
+          <option value="monthly" {% if selected_fee_type == 'monthly' %}selected{% endif %}>Monthly Tuition</option>
+          <option value="admission" {% if selected_fee_type == 'admission' %}selected{% endif %}>Admission / Reg Fee</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase text-slate-400">Status</label>
+        <select name="status" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+          <option value="">All Statuses</option>
+          <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Paid</option>
+          <option value="partial" {% if selected_status == 'partial' %}selected{% endif %}>Partial</option>
+          <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2">
+        <button type="submit" class="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Apply</button>
+        {% if q or selected_course or selected_status or selected_fee_type %}
+          <a href="{% url 'fee_list' %}?month={{ selected_month }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Monthly Fee Ledger Table -->
+  <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3.5">Student</th>
+            <th class="px-5 py-3.5">Type / Course</th>
+            <th class="px-5 py-3.5 text-right">Base + Late - Disc</th>
+            <th class="px-5 py-3.5 text-right">Net Payable</th>
+            <th class="px-5 py-3.5 text-right">Paid</th>
+            <th class="px-5 py-3.5 text-right">Balance Due</th>
+            <th class="px-5 py-3.5">Status</th>
+            <th class="px-5 py-3.5 text-right">Actions &amp; Reminders</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for mf in fees %}
+            <tr class="transition hover:bg-slate-50/70">
+              <td class="px-5 py-3.5">
+                <a href="{% url 'student_detail' mf.student.pk %}" class="font-bold text-slate-900 hover:text-indigo-600">{{ mf.student.full_name }}</a>
+                <div class="text-xs text-slate-500">{{ mf.student.reg_no }} &bull; Due {{ mf.due_date|date:"d M" }}</div>
+              </td>
+              <td class="px-5 py-3.5">
+                <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{{ mf.student.course.code }}</span>
+                <div class="mt-0.5 text-xs text-slate-500">{{ mf.get_fee_type_display }}</div>
+              </td>
+              <td class="px-5 py-3.5 text-right text-xs tabular-nums text-slate-600">
+                ₹{{ mf.total_fee|floatformat:0|intcomma }}
+                {% if mf.late_fee > 0 %}<span class="text-rose-600">+₹{{ mf.late_fee|floatformat:0|intcomma }}</span>{% endif %}
+                {% if mf.discount > 0 %}<span class="text-emerald-600">-₹{{ mf.discount|floatformat:0|intcomma }}</span>{% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right font-bold tabular-nums text-slate-900">₹{{ mf.net_payable|floatformat:0|intcomma }}</td>
+              <td class="px-5 py-3.5 text-right font-bold tabular-nums text-emerald-600">₹{{ mf.paid_amount|floatformat:0|intcomma }}</td>
+              <td class="px-5 py-3.5 text-right font-bold tabular-nums {% if mf.balance_due > 0 %}text-rose-600{% else %}text-slate-400{% endif %}">
+                ₹{{ mf.balance_due|floatformat:0|intcomma }}
+              </td>
+              <td class="px-5 py-3.5">
+                {% if mf.status == 'paid' %}
+                  <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Paid</span>
+                {% elif mf.status == 'partial' %}
+                  <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Partial</span>
+                {% elif mf.is_overdue %}
+                  <span class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Overdue</span>
+                {% else %}
+                  <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Pending</span>
+                {% endif %}
+                {% if mf.reminder_count > 0 %}
+                  <div class="mt-0.5 text-[10px] font-medium text-slate-400">Reminded {{ mf.reminder_count }}x</div>
+                {% endif %}
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                  {% if mf.balance_due > 0 %}
+                    <a href="{% url 'fee_pay' mf.pk %}" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Collect</a>
+                    {% if mf.whatsapp_url %}
+                      <a href="{{ mf.whatsapp_url }}" target="_blank" class="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-700">WA Remind</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'fee_remind' mf.pk %}" class="inline">
+                      {% csrf_token %}
+                      <button type="submit" class="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100">Log Remind</button>
+                    </form>
+                  {% endif %}
+                  <a href="{% url 'fee_adjust' mf.pk %}" class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50">Adjust</a>
+                  <a href="{% url 'fee_detail' mf.pk %}" class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50">Receipts ({{ mf.payments.count }})</a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" class="px-5 py-12 text-center text-sm text-slate-500">
+                No fee entries found for <strong>{{ selected_month_label }}</strong>. Click <strong>Sync / Generate {{ selected_month_label }} Sheet</strong> above.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

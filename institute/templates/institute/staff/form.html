@@ -1,0 +1,72 @@
+{% extends "institute/base.html" %}
+
+{% block title %}{% if is_edit %}Edit Staff{% else %}Register Staff / Teacher{% endif %} • Netaji Institute ERP{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Staff: {{ member.full_name }}{% else %}Register Teacher / Staff Member{% endif %}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'staff_list' %}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">&larr; Back to Staff</a>
+{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-3xl">
+    <form method="post" enctype="multipart/form-data" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">{{ form.errors }}</div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Employee Code</label>
+          {{ form.emp_code }}
+          <p class="mt-1 text-[11px] text-slate-400">Auto-generated if left blank (e.g. STF-006)</p>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Full Name *</label>
+          {{ form.full_name }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Role *</label>
+          {{ form.role }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Department</label>
+          {{ form.department }}
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Assigned Subjects</label>
+          {{ form.assigned_subjects }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Phone *</label>
+          {{ form.phone }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Email</label>
+          {{ form.email }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Monthly Salary (₹) *</label>
+          {{ form.monthly_salary }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Join Date *</label>
+          {{ form.join_date }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Status</label>
+          {{ form.status }}
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">Staff Photo</label>
+          {{ form.photo }}
+        </div>
+      </div>
+
+      <div class="mt-7 flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+        <a href="{% url 'staff_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700">Save Staff</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
